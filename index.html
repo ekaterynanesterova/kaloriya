@@ -274,7 +274,7 @@
   .btn.primary:hover:not(:disabled) { background:#5CFFEC; box-shadow:0 0 26px rgba(0,255,224,.5); }
   .btn.primary:disabled { background:var(--bg3); color:var(--text-dim); box-shadow:none; border-color:var(--border); }
   .voice-photos { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .voice-photo-row { display:flex; gap:8px; }
+  .voice-photo-row { display:flex; gap:8px; margin-top:8px; }
   .voice-photo-row .btn-add { flex:1; margin-top:0; }
   .voice-photos:empty { display:none; }
   .vp-item { position:relative; width:64px; height:64px; border:1px solid var(--border); overflow:hidden; }
@@ -2041,10 +2041,12 @@ document.getElementById('photoInput').addEventListener('change', async (e) => {
   let files = Array.from(e.target.files || []);   // копия ДО сброса value: сброс опустошает и сам список
   e.target.value = '';
   if (!files.length) return;
-  if (files.length > MAX_VOICE_PHOTOS) { toast(`Беру первые ${MAX_VOICE_PHOTOS} фото`); files = files.slice(0, MAX_VOICE_PHOTOS); }
+  if (files.length > MAX_PHOTOS) { toast(`Беру первые ${MAX_PHOTOS} фото`); files = files.slice(0, MAX_PHOTOS); }
   else toast('Анализирую фото...');
   try {
-    const photos = await Promise.all(files.map(f => fileToScaledImage(f, 1280, 0.85)));
+    const photos = [];
+    // по одному: десять снимков по 12 Мп разом могут не поместиться в память телефона
+    for (const f of files) photos.push(await fileToScaledImage(f, 1280, 0.85));
     await recognizeFood(buildFoodParts('', photos));
   } catch(err) { toast('Ошибка: ' + err.message); }
 });
@@ -2054,7 +2056,7 @@ document.getElementById('photoInput').addEventListener('change', async (e) => {
 // распознавание сам и не всегда шлёт onend — поэтому здесь авто-перезапуск и
 // принудительное завершение по таймеру, чтобы кнопка не залипала.
 const voice = { rec:null, btnId:null, onDone:null, final:'', interim:'', active:false, stopping:false, tick:null, failsafe:null, startedAt:0, photos:[], slot:null };
-const MAX_VOICE_PHOTOS = 4;
+const MAX_PHOTOS = 10;
 
 // Фото сжимаем перед отправкой: снимок с телефона — это 12 Мп, его долго грузить.
 // 1280px хватает, чтобы Gemini прочитал таблицу пищевой ценности на упаковке.
@@ -2089,7 +2091,7 @@ function renderVoicePhotos() {
   el.innerHTML = voice.photos.map((p, i) =>
     `<div class="vp-item"><img src="${p.preview}" alt=""><button class="vp-del" onclick="removeVoicePhoto(${i})" title="убрать">✕</button></div>`
   ).join('');
-  const full = voice.photos.length >= MAX_VOICE_PHOTOS;
+  const full = voice.photos.length >= MAX_PHOTOS;
   const camBtn = document.getElementById('voicePhotoBtn');
   if (camBtn) { camBtn.disabled = full; camBtn.textContent = voice.photos.length ? `📷 Ещё (${voice.photos.length})` : '📷 Камера'; }
   const galBtn = document.getElementById('voiceGalleryBtn');
@@ -2102,7 +2104,7 @@ function removeVoicePhoto(i) { voice.photos.splice(i, 1); renderVoicePhotos(); }
 async function handleVoicePhotoFiles(fileList) {
   const files = Array.from(fileList || []);
   for (const f of files) {
-    if (voice.photos.length >= MAX_VOICE_PHOTOS) { toast(`Можно приложить не больше ${MAX_VOICE_PHOTOS} фото`); break; }
+    if (voice.photos.length >= MAX_PHOTOS) { toast(`Можно приложить не больше ${MAX_PHOTOS} фото`); break; }
     try { voice.photos.push(await fileToScaledImage(f, 1280, 0.85)); }
     catch (err) { toast('Не удалось добавить фото: ' + err.message); }
   }
