@@ -146,6 +146,13 @@
   .today-footer b { font-family:'Orbitron',monospace; font-size:.88rem; color:var(--green); font-weight:700; }
 
 
+  .week-row { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; padding:9px 14px; border:1px solid var(--border); background:var(--bg2); margin-bottom:3px; font-size:.76rem; }
+  .week-row .wk-name { color:var(--text-dim); min-width:72px; }
+  .week-row b { font-family:'Orbitron',monospace; font-size:.92rem; color:var(--cyan); }
+  .week-row .wk-note { margin-left:auto; text-align:right; font-size:.68rem; color:var(--text-dim); }
+  .chart-legend { margin-top:8px; font-size:.68rem; color:var(--text-dim); }
+  .chart-legend i { font-style:normal; color:var(--yellow); }
+
   .chart-wrap { margin-top:20px; border:1px solid var(--border); background:var(--panel); padding:20px; position:relative; }
   .chart-wrap::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--cyan),var(--magenta)); }
   .chart-title { font-size:.65rem; letter-spacing:.2em; color:var(--text-dim); margin-bottom:16px; }
@@ -386,7 +393,7 @@
             <canvas id="miniChart"></canvas>
           </div>
           <div class="chart-row" id="weightRow">
-            <div class="chart-row-head"><span>вес, кг</span><span class="crh-goal" id="weightTrendNote"></span></div>
+            <div class="chart-row-head"><span>вес, кг · тренд</span><span class="crh-goal" id="weightTrendNote"></span></div>
             <canvas id="miniWeightChart"></canvas>
           </div>
         </div>
@@ -427,6 +434,8 @@
 
     <div class="food-list" id="foodList"></div>
 
+    <div id="weekSummary"></div>
+
     <div class="day-tools">
       <button class="btn-add" onclick="repeatPrevDay()" title="перенести записи прошлого дня">↻ повторить вчерашний день</button>
     </div>
@@ -445,6 +454,7 @@
         <div class="period-switch" id="periodSwitch"></div>
       </div>
       <canvas id="weightChart" height="200"></canvas>
+      <div class="chart-legend" id="chartLegend"><i>━</i> тренд, без случайных скачков · <i style="opacity:.6">●</i> замеры</div>
       <div class="empty" id="chartEmpty" style="display:none">&gt; нет данных за этот период</div>
       <div class="chart-summary" id="chartSummary"></div>
     </div>
@@ -509,6 +519,13 @@
       <div id="syncStatus" style="font-size:.7rem"></div>
     </div>
     <button class="btn outline small" onclick="authSignOut()" style="margin-top:10px">ВЫЙТИ ИЗ АККАУНТА</button>
+
+    <div class="section-label" style="margin-top:32px"><span class="sl-text">копия данных</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small" onclick="downloadBackup()">⬇ СКАЧАТЬ КОПИЮ</button>
+      <button class="btn outline small" onclick="document.getElementById('backupInput').click()">ВОССТАНОВИТЬ ИЗ КОПИИ</button>
+    </div>
+    <div class="hint" style="margin-top:8px">В файле вся еда, вес, блюда и цели. Ключа Gemini в нём нет. Храните файл у себя: он не зашифрован. Восстановление добавляет только то, чего не хватает.</div>
 
     <div class="section-label" style="margin-top:32px"><span class="sl-text">приложение</span></div>
     <div id="versionInfo" style="font-size:.66rem;color:var(--text-dim);margin-bottom:10px"></div>
@@ -704,7 +721,8 @@
   </div>
 </div>
 
-<input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+<input type="file" id="backupInput" accept=".json,application/json" style="display:none">
 <input type="file" id="voicePhotoInput" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="voiceGalleryInput" accept="image/*" multiple style="display:none">
 
@@ -908,6 +926,7 @@ function renderToday() {
   renderProductNames();
   renderDishes();
   renderQuickFoods();   // список обновляется сам после каждой записи
+  renderWeekSummary();
 }
 
 function renderFoodList(items, dayKey) {
@@ -1018,8 +1037,10 @@ function renderMiniBars() {
     const trend = document.getElementById('weightTrendNote');
     if (trend) {
       if (weighed.length >= 2) {
-        const diff = +(weighed[weighed.length-1].kg - weighed[0].kg).toFixed(1);
-        trend.innerHTML = `${weighed[0].kg} → <b style="color:var(--yellow)">${weighed[weighed.length-1].kg}</b> (${diff>0?'+':'−'}${Math.abs(diff)})`;
+        // цифры — от той же линии тренда, что нарисована; сам последний замер показан строкой ниже
+        const line = weightTrend().filter(p => p.date >= weighed[0].date && p.date <= weighed[weighed.length-1].date);
+        const a = +line[0].kg.toFixed(1), b = +line[line.length-1].kg.toFixed(1), diff = +(b - a).toFixed(1);
+        trend.innerHTML = `${a} → <b style="color:var(--yellow)">${b}</b>${diff ? ` (${diff>0?'+':'−'}${Math.abs(diff)})` : ''}`;
       } else if (weighed.length === 1) {
         trend.textContent = `${weighed[0].kg} кг`;
       } else {
@@ -1028,6 +1049,44 @@ function renderMiniBars() {
       }
     }
   }
+}
+
+// ───────────────────────── ИТОГИ НЕДЕЛИ ─────────────────────────
+// Семь полных дней до вчерашнего: сегодняшний день ещё не закончен и занижал бы среднее.
+// Дни без записей не считаем нулевыми — иначе пропуск выглядел бы как голодовка.
+function weekStats(endKey) {
+  let days = 0, kcal = 0, prot = 0;
+  for (let i = 0; i < 7; i++) {
+    const items = state.entries[shiftKey(endKey, -i)] || [];
+    const k = items.reduce((s, it) => s + (it.kcal || 0), 0);
+    if (!k) continue;
+    days++; kcal += k;
+    prot += items.reduce((s, it) => s + (it.prot || 0), 0);
+  }
+  return days ? { days, kcal: Math.round(kcal/days), prot: Math.round(prot/days) } : null;
+}
+
+function renderWeekSummary() {
+  const el = document.getElementById('weekSummary');
+  if (!el) return;
+  const end = shiftKey(todayKey(), -1);
+  const cur = weekStats(end), prev = weekStats(shiftKey(end, -7));
+  const dw = weightTrendChange(7);
+  if (!cur && dw === null) { el.innerHTML = ''; return; }
+
+  const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const row = (name, val, note) => `<div class="week-row"><span class="wk-name">${name}</span><span>${val}</span><span class="wk-note">${note}</span></div>`;
+  let html = '';
+  if (cur) {
+    const d = cur.kcal - (state.goals.kcal || 2000);
+    const vsGoal = Math.abs(d) <= 50 ? 'в норме' : `${d < 0 ? 'ниже' : 'выше'} нормы на ${Math.abs(d)}`;
+    html += row('Калории', `<b>${cur.kcal}</b> в день`, vsGoal + (cur.days < 7 ? ` · записано ${cur.days} из 7 дней` : ''));
+    html += row('Белок', `<b>${cur.prot}</b> г в день`, prev ? `неделей раньше ${prev.prot} г` : '');
+  }
+  html += dw === null
+    ? row('Вес', '—', 'нужно хотя бы 3 замера за неделю-две')
+    : row('Вес', `<b>${signed(dw)}</b> кг`, 'за неделю, по тренду');
+  el.innerHTML = '<div class="section-label"><span class="sl-text">итоги недели</span></div>' + html;
 }
 
 // ───────────────────────── QUICK ADD (frequency-based) ─────────────────────────
@@ -1361,7 +1420,7 @@ function openDishForm(id) {
            : (d && d.kcal ? [{ name:d.name, amount:d.amount||1, unit:d.unit||'pcs', kcal:d.kcal, prot:d.prot||0, fat:d.fat||0, carb:d.carb||0 }] : []);
   dishIngredients = ings.map(i => {
     const amt = i.amount || 1;
-    return { name:i.name, amount:amt, unit:i.unit||'g', kcal:i.kcal||0, prot:i.prot||0, fat:i.fat||0, carb:i.carb||0,
+    return { name:i.name, dishId:i.dishId, amount:amt, unit:i.unit||'g', kcal:i.kcal||0, prot:i.prot||0, fat:i.fat||0, carb:i.carb||0,
              per1:{ kcal:(i.kcal||0)/amt, prot:(i.prot||0)/amt, fat:(i.fat||0)/amt, carb:(i.carb||0)/amt } };
   });
   renderDishIng();
@@ -1526,7 +1585,7 @@ function addDishAsIngredient(id) {
   const s = dishServing(d);
   const per1 = { kcal:s.kcal, prot:s.prot, fat:s.fat, carb:s.carb };
   dishIngredients.push({
-    name: d.name, amount, unit: s.unit === 'g' ? 'g' : 'pcs',
+    name: d.name, dishId: d.id, amount, unit: s.unit === 'g' ? 'g' : 'pcs',
     kcal: Math.round(per1.kcal*amount), prot: round1(per1.prot*amount),
     fat: round1(per1.fat*amount), carb: round1(per1.carb*amount), per1
   });
@@ -1569,15 +1628,73 @@ function saveDish() {
     yieldUnit: dishYieldUnitInput(),
     servingWeight: dishServingWeightInput(), // необязательный вес одной порции, г — открывает второй способ логировать
     kcal:t.kcal, prot:t.prot, fat:t.fat, carb:t.carb,
-    ingredients: dishIngredients.map(i => ({ name:i.name, amount:i.amount, unit:i.unit, kcal:i.kcal, prot:i.prot, fat:i.fat, carb:i.carb }))
+    ingredients: dishIngredients.map(i => {
+      const g = { name:i.name, amount:i.amount, unit:i.unit, kcal:i.kcal, prot:i.prot, fat:i.fat, carb:i.carb };
+      if (i.dishId) g.dishId = i.dishId;      // это заготовка — пересчитаем, когда изменится её рецепт
+      return g;
+    })
   };
   const i = editingDishId ? state.dishes.findIndex(x => x.id === editingDishId) : -1;
+  const before = i >= 0 ? state.dishes[i] : null;
   if (i >= 0) state.dishes[i] = dish; else state.dishes.push(dish);
+  const updated = new Set();
+  if (before) { syncProductWithDish(dish); recalcDependents(before, dish, [dish.id], updated); }
   save();
   clearDishForm();
   renderDishes();
   renderDishManager();
-  toast(`Блюдо сохранено · ${t.kcal} ккал`);
+  toast(`Блюдо сохранено · ${t.kcal} ккал` + (updated.size ? ` · пересчитано блюд с ним: ${updated.size}` : ''));
+}
+
+// КБЖУ на единицу блюда в той единице, в которой оно записано (граммы или порции)
+function dishPer1(d, unit) {
+  return unit === 'g' ? dishGramBasis(d) : unit === 'pcs' ? dishServingBasis(d) : null;
+}
+
+// Входит ли блюдо d в состав как ингредиент ing. У старых рецептов ссылки dishId нет —
+// узнаём заготовку по названию И совпадению калорий, чтобы не тронуть обычный продукт с тем же именем.
+function isDishIngredient(ing, d) {
+  if (ing.dishId) return ing.dishId === d.id;
+  if (normKey(ing.name || '') !== normKey(d.name || '')) return false;
+  const p = dishPer1(d, ing.unit);
+  return !!p && Math.abs(p.kcal * (ing.amount || 0) - (ing.kcal || 0)) <= 1;
+}
+
+// Изменилась заготовка — пересчитываем блюда, куда она входит, и дальше по цепочке.
+// Уже записанное в дневник не меняется: съедено было то, что съедено.
+function recalcDependents(before, after, path, updated) {
+  state.dishes.forEach(d => {
+    if (path.includes(d.id)) return;         // защита от блюд, вложенных друг в друга по кругу
+    const old = Object.assign({}, d);
+    let hit = false;
+    const ings = (d.ingredients || []).map(ing => {
+      if (!isDishIngredient(ing, before)) return ing;
+      const p = dishPer1(after, ing.unit);
+      if (!p) return ing;                    // вес порции неизвестен — лучше старое число, чем неверное
+      hit = true;
+      const a = ing.amount || 0;
+      return Object.assign({}, ing, {
+        dishId: after.id, name: ing.name === before.name ? after.name : ing.name,
+        kcal: Math.round(p.kcal*a), prot: round1(p.prot*a), fat: round1(p.fat*a), carb: round1(p.carb*a)
+      });
+    });
+    if (!hit) return;
+    const sum = (f) => ings.reduce((s, g) => s + (g[f] || 0), 0);
+    Object.assign(d, { ingredients: ings, kcal: Math.round(sum('kcal')), prot: round1(sum('prot')),
+                       fat: round1(sum('fat')), carb: round1(sum('carb')), mt: Date.now() });
+    updated.add(d.id);
+    syncProductWithDish(d);
+    recalcDependents(old, d, path.concat(d.id), updated);
+  });
+}
+
+// «Быстрое добавление» помнит КБЖУ блюда отдельно — без этого там остались бы старые калории
+function syncProductWithDish(d) {
+  const p = state.products[normKey(d.name)];
+  const b = p && dishPer1(d, p.unit);
+  if (!b) return;
+  p.per1 = { kcal:b.kcal, prot:b.prot, fat:b.fat, carb:b.carb };
+  p.mt = Date.now();
 }
 
 function deleteDish(id) {
@@ -1921,27 +2038,16 @@ function openPhotoCapture() {
 }
 
 document.getElementById('photoInput').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  toast('Анализирую фото...');
-  try {
-    const base64 = await fileToBase64(file);
-    await recognizeFood([
-      { text: 'Ты нутрициолог-эксперт. На фото — еда, возможно несколько блюд/продуктов сразу. Определи ВСЁ, что видно, и оцени порцию каждого. ' + FOOD_LIST_JSON_SPEC },
-      { inline_data: { mime_type: file.type, data: base64 } }
-    ]);
-  } catch(err) { toast('Ошибка: ' + err.message); }
+  let files = Array.from(e.target.files || []);   // копия ДО сброса value: сброс опустошает и сам список
   e.target.value = '';
+  if (!files.length) return;
+  if (files.length > MAX_VOICE_PHOTOS) { toast(`Беру первые ${MAX_VOICE_PHOTOS} фото`); files = files.slice(0, MAX_VOICE_PHOTOS); }
+  else toast('Анализирую фото...');
+  try {
+    const photos = await Promise.all(files.map(f => fileToScaledImage(f, 1280, 0.85)));
+    await recognizeFood(buildFoodParts('', photos));
+  } catch(err) { toast('Ошибка: ' + err.message); }
 });
-
-function fileToBase64(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result.split(',')[1]);
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
 
 // ───────── ГОЛОСОВОЙ ВВОД ─────────
 // Окно с живым текстом и явной кнопкой «Готово». Safari на iPhone часто обрывает
@@ -2307,6 +2413,36 @@ function renderPeriodSwitch() {
   ).join('');
 }
 
+// Тренд: сглаженный вес. Вода и соль качают замер на 1–2 кг за день, поэтому каждый новый
+// замер сдвигает линию лишь частично — тем сильнее, чем больше дней прошло с прошлого.
+const TREND_DAYS = 7;
+function daysBetween(a, b) {
+  const t = (k) => { const [y,m,d] = k.split('-').map(Number); return Date.UTC(y, m-1, d); };
+  return Math.round((t(b) - t(a)) / 86400000);
+}
+function weightTrend() {
+  let v = null, prev = null;
+  return (state.weights || []).map(w => {
+    v = v === null ? w.kg : v + (1 - Math.exp(-daysBetween(prev, w.date) / TREND_DAYS)) * (w.kg - v);
+    prev = w.date;
+    return { date: w.date, kg: v };
+  });
+}
+// На сколько тренд сдвинулся за последние days дней; null — данных мало или они старые
+function weightTrendChange(days) {
+  const tr = weightTrend();
+  if (tr.length < 3) return null;
+  const last = tr[tr.length-1];
+  if (daysBetween(last.date, todayKey()) > days) return null;
+  const from = shiftKey(last.date, -days);
+  if (tr[0].date > from) return null;
+  const i = tr.findIndex(p => p.date >= from);
+  const p = tr[i], q = tr[i-1];
+  const start = (p.date === from || !q) ? p.kg
+              : q.kg + (p.kg - q.kg) * daysBetween(q.date, from) / daysBetween(q.date, p.date);
+  return +(last.kg - start).toFixed(1);
+}
+
 function renderChartSummary(series) {
   const el = document.getElementById('chartSummary');
   if (!el) return;
@@ -2329,6 +2465,8 @@ function renderChartSummary(series) {
     `<span class="${cls}">${sign}${Math.abs(diff)} кг</span> за период (${first.kg} → ${last.kg})`,
     `замеров: <b>${weighed.length}</b>`
   ];
+  const week = weightTrendChange(7);
+  if (week !== null) parts.push(`тренд за неделю: <b>${week > 0 ? '+' : week < 0 ? '−' : ''}${Math.abs(week)} кг</b>`);
   if (state.goals.weight) {
     const left = +(last.kg - state.goals.weight).toFixed(1);
     parts.push(left > 0 ? `до цели ${state.goals.weight} кг осталось <b>${left}</b>` : `цель ${state.goals.weight} кг достигнута`);
@@ -2355,6 +2493,7 @@ function renderWeight() {
   const series = buildDaySeries(from, to);
   const hasWeighIns = series.some(d => d.kg != null);
 
+  document.getElementById('chartLegend').style.display = hasWeighIns ? 'block' : 'none';
   if (!hasWeighIns) {
     canvas.style.display='none'; empty.style.display='block';
   } else {
@@ -2450,7 +2589,9 @@ function drawCombinedChart(canvas, series, opts) {
 
   // линия веса (правая шкала)
   if (hasWeight) {
-    const kgs = weighed.map(d=>d.kg);
+    const trend = {};
+    weightTrend().forEach(p => { trend[p.date] = p.kg; });
+    const kgs = weighed.map(d=>d.kg).concat(weighed.map(d=>trend[d.date]));
     let minKg = Math.min(...kgs), maxKg = Math.max(...kgs);
     if (state.goals.weight && !compact) {
       minKg = Math.min(minKg, state.goals.weight);
@@ -2483,16 +2624,21 @@ function drawCombinedChart(canvas, series, opts) {
       }
     }
 
-    const pts = [];
-    series.forEach((d,i) => { if (d.kg != null) pts.push({ x:xOf(i), y:yKg(d.kg) }); });
-    if (pts.length > 1) {
-      ctx.strokeStyle = '#FFD24A'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    // замеры — бледными точками, поверх них жирная линия тренда
+    const pts = [], line = [];
+    series.forEach((d,i) => {
+      if (d.kg == null) return;
+      pts.push({ x:xOf(i), y:yKg(d.kg) });
+      line.push({ x:xOf(i), y:yKg(trend[d.date]) });
+    });
+    ctx.fillStyle = 'rgba(255,210,74,.55)';
+    pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, compact ? 1.8 : 2.6, 0, Math.PI*2); ctx.fill(); });
+    if (line.length > 1) {
+      ctx.strokeStyle = '#FFD24A'; ctx.lineWidth = compact ? 2 : 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.shadowColor = '#FFD24A'; ctx.shadowBlur = compact ? 4 : 8;
-      ctx.beginPath(); pts.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
+      ctx.beginPath(); line.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
       ctx.shadowBlur = 0;
     }
-    ctx.fillStyle = '#FFD24A';
-    pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, compact ? 2.2 : 3, 0, Math.PI*2); ctx.fill(); });
   }
 
   // подписи дат (на главной — только под нижним графиком)
@@ -2657,6 +2803,103 @@ function renderProgress() {
     ${g.kcal?`&gt; Дневная цель: <strong>${g.kcal} ккал</strong>`:''}
   `;
 }
+
+// ───────────────────────── КОПИЯ ДАННЫХ ─────────────────────────
+// Ключ Gemini в файл не кладём: файл могут переслать или положить в общую папку.
+async function downloadBackup() {
+  const data = { app:'kaloriya', version:1, savedAt:new Date().toISOString(),
+                 goals:state.goals, entries:state.entries, weights:state.weights, dishes:state.dishes, products:state.products };
+  const file = new File([JSON.stringify(data)], `kaloriya-${todayKey()}.json`, { type:'application/json' });
+  // в приложении на айфоне обычное скачивание ненадёжно — там открываем «Поделиться → Сохранить в Файлы»
+  const touch = window.matchMedia('(pointer:coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({ files:[file] })) {
+    try { await navigator.share({ files:[file] }); toast('Копия готова'); return; }
+    catch(e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('Копия скачана: ' + file.name);
+}
+
+// Файл мог быть повреждён или изменён — берём из него только то, что похоже на наши данные
+function cleanBackup(raw) {
+  if (!raw || raw.app !== 'kaloriya' || !raw.entries || typeof raw.entries !== 'object') return null;
+  const num = (v) => { const n = parseFloat(v); return (isFinite(n) && n >= 0) ? n : 0; };
+  const okId = (v) => /^[\w.:-]{1,80}$/.test(String(v || ''));
+  const okDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  const list = (v) => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+  const unit = (v) => UNIT_LABEL[v] ? v : 'g';
+  const macros = (x) => ({ kcal:num(x.kcal), prot:num(x.prot), fat:num(x.fat), carb:num(x.carb) });
+
+  const out = { entries:{}, weights:[], dishes:[], products:{}, goals:null };
+  Object.keys(raw.entries).filter(okDay).forEach(day => {
+    const items = list(raw.entries[day]).filter(e => okId(e.id) && e.name).map(e => ({
+      id:String(e.id), name:String(e.name), meal:MEALS.some(m => m.key === e.meal) ? e.meal : 'snack',
+      amount:num(e.amount) || null, unit:unit(e.unit), ...macros(e), source:e.source ? String(e.source) : null }));
+    if (items.length) out.entries[day] = items;
+  });
+  out.weights = list(raw.weights).filter(w => okDay(w.date) && w.kg >= 20 && w.kg <= 300).map(w => ({ date:w.date, kg:num(w.kg) }));
+  out.dishes = list(raw.dishes).filter(d => okId(d.id) && d.name).map(d => ({
+    id:String(d.id), name:String(d.name), amount:num(d.amount) || 1, unit:unit(d.unit || 'pcs'), ...macros(d),
+    servings:num(d.servings) || 1, yieldUnit:d.yieldUnit === 'g' ? 'g' : 'pcs', servingWeight:num(d.servingWeight) || null,
+    ingredients:list(d.ingredients).map(i => Object.assign({ name:String(i.name || ''), amount:num(i.amount), unit:unit(i.unit), ...macros(i) },
+                                                          okId(i.dishId) ? { dishId:String(i.dishId) } : {})) }));
+  Object.values(raw.products || {}).filter(p => p && p.name && p.per1).forEach(p => {
+    out.products[normKey(String(p.name))] = { name:String(p.name), unit:unit(p.unit), per1:macros(p.per1),
+      usageCount:num(p.usageCount) || 1, lastAmount:num(p.lastAmount) || 1, lastUsed:okDay(p.lastUsed) ? p.lastUsed : null };
+  });
+  const g = raw.goals;
+  if (g && typeof g === 'object') out.goals = { kcal:num(g.kcal) || 2000, weight:num(g.weight) || null, height:num(g.height) || null,
+    age:num(g.age) || null, gender:['f','m'].includes(g.gender) ? g.gender : '', activity:num(g.activity) || 1.55 };
+  return out;
+}
+
+// Добавляем только недостающее: то, что уже есть в приложении, файл не перезаписывает
+function restoreBackup(b) {
+  const mt = Date.now();                     // свежая отметка — иначе облако сочтёт записи давно удалёнными
+  const tomb = state.deleted || {};
+  const got = { entries:0, weights:0, dishes:0 };
+  Object.keys(b.entries).forEach(day => {
+    const cur = state.entries[day] || [];
+    const have = new Set(cur.map(e => String(e.id)));
+    const add = b.entries[day].filter(e => !have.has(e.id));
+    if (!add.length) return;
+    state.entries[day] = cur.concat(add.map(e => { delete tomb['e:' + e.id]; return { ...e, mt }; }));
+    got.entries += add.length;
+  });
+  b.weights.forEach(w => {
+    if (state.weights.some(x => x.date === w.date)) return;
+    delete tomb['w:' + w.date]; state.weights.push({ ...w, mt }); got.weights++;
+  });
+  state.weights.sort((x, y) => x.date.localeCompare(y.date));
+  b.dishes.forEach(d => {
+    if (state.dishes.some(x => String(x.id) === d.id)) return;
+    delete tomb['d:' + d.id]; state.dishes.push({ ...d, mt }); got.dishes++;
+  });
+  Object.keys(b.products).forEach(k => {
+    const cur = state.products[k];
+    if (!cur || (cur.usageCount || 0) < b.products[k].usageCount) state.products[k] = { ...b.products[k], mt };
+  });
+  if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = b.goals; state.profileMt = mt; }
+  save(); renderAll(); loadGoalsUI(); renderProgress();
+  return got;
+}
+
+document.getElementById('backupInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  let b = null;
+  try { b = cleanBackup(JSON.parse(await file.text())); } catch(err) {}
+  e.target.value = '';
+  if (!b) { toast('Это не копия KALORIYA или файл повреждён'); return; }
+  const total = Object.values(b.entries).reduce((s, l) => s + l.length, 0);
+  if (!confirm(`В копии: записей о еде — ${total}, замеров веса — ${b.weights.length}, блюд — ${b.dishes.length}.\n\nДобавить то, чего сейчас нет? Удалённое раньше тоже вернётся. Текущие записи не изменятся.`)) return;
+  const got = restoreBackup(b);
+  toast(`Восстановлено: записей ${got.entries}, замеров ${got.weights}, блюд ${got.dishes}`);
+});
 
 function resetAll() {
   const cloudNote = currentUser ? '\n\nДанные удалятся и в облаке — на всех ваших устройствах.' : '';
@@ -2981,16 +3224,30 @@ async function pushChanges() {
   }
 }
 
+// Supabase отдаёт не больше 1000 строк за запрос и молчит об этом — читаем страницами,
+// иначе на новом устройстве не хватало бы части дневника.
+const PAGE_ROWS = 1000;
+async function fetchRows(t, sinceMt) {
+  const key = t === 'weights' ? 'day' : (t === 'products' ? 'key' : 'id');
+  const all = [];
+  for (;;) {
+    let q = sb.from(t).select('*').eq('user_id', currentUser.id);
+    if (sinceMt) q = q.gt('mt', sinceMt);
+    // сортировка обязательна: без неё страницы могут пересечься или пропустить строку
+    const { data, error } = await q.order('mt').order(key).range(all.length, all.length + PAGE_ROWS - 1);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < PAGE_ROWS) return all;
+  }
+}
+
 // забираем изменения с сервера: при обычном обновлении — только новее виденного
 async function pullChanges(full) {
   let touched = false;
   for (const t of TABLES) {
-    let q = sb.from(t).select('*').eq('user_id', currentUser.id);
-    if (!full && maxSeen[t]) q = q.gt('mt', maxSeen[t]);
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await fetchRows(t, full ? 0 : maxSeen[t]);
     if (applyRows(t, data)) touched = true;
-    (data || []).forEach(r => {
+    data.forEach(r => {
       const k = String(KEYOF[t](r));
       snapshot[t][k] = { mt:r.mt||0, del:!!r.deleted };
       if ((r.mt||0) > maxSeen[t]) maxSeen[t] = r.mt||0;
