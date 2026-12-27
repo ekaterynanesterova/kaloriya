@@ -71,7 +71,7 @@
   .stat-number { font-family:'Orbitron',monospace; font-size:2.1rem; font-weight:700; line-height:1; color:var(--cyan); text-shadow:0 0 20px rgba(0,255,224,.4); }
   .stat-unit { font-size:.7rem; color:var(--text-dim); margin-left:4px; }
   .stat-sub { font-size:.69rem; color:var(--text-dim); margin-top:8px; }
-  .progress-wrap { margin-top:12px; height:4px; background:var(--bg3); border:1px solid var(--border); overflow:hidden; }
+  .progress-wrap { margin-top:12px; height:10px; background:var(--bg3); border:1px solid var(--border); overflow:hidden; }
   .progress-bar { height:100%; background:var(--cyan); box-shadow:0 0 8px rgba(0,255,224,.6); transition:width .8s cubic-bezier(.25,1,.5,1); }
   .progress-bar.over { background:var(--magenta); box-shadow:0 0 8px rgba(255,45,120,.6); }
 
@@ -138,18 +138,70 @@
   /* главная: калории и вес двумя графиками друг под другом в одной плашке */
   .kcal-headline { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .kcal-headline .stat-sub { text-align:right; line-height:1.5; }
-  .main-charts { margin-top:12px; display:flex; flex-direction:column; gap:7px; }
-  .chart-row-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:.63rem; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:1px; }
-  .chart-row-head .crh-goal { letter-spacing:.06em; text-transform:none; color:var(--text-dim); }
-  .chart-row canvas { display:block; }
-  .today-footer { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:11px; padding-top:9px; border-top:1px solid var(--border); font-size:.7rem; color:var(--text-dim); }
-  .today-footer b { font-family:'Orbitron',monospace; font-size:.88rem; color:var(--green); font-weight:700; }
+  .kcal-foot { margin-top:12px; font-size:.8rem; color:var(--text-dim); }
+  .kcal-foot b { font-family:'Orbitron',monospace; font-size:1rem; color:var(--text-bright); }
 
+  /* две плашки: одна плашка — одна цифра, у каждой темы свой цвет */
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .tile { text-align:left; padding:12px 14px; cursor:pointer; font-family:inherit; color:var(--text); background:var(--bg2);
+          border:1px solid var(--border); border-left:4px solid var(--accent); }
+  .tile:hover { border-color:var(--accent); }
+  .tile-name { display:block; font-size:.76rem; color:var(--text); }
+  .tile-num { display:block; margin:6px 0 4px; font-family:'Orbitron',monospace; font-size:1.35rem; font-weight:700; color:var(--accent); line-height:1.1; }
+  .tile-num small { font-family:'Share Tech Mono',monospace; font-size:.72rem; font-weight:400; color:var(--text-dim); }
+  .tile-sub { display:block; font-size:.7rem; color:var(--text-dim); }
+  .t-kcal { --accent:var(--cyan); } .t-weight { --accent:var(--yellow); } .t-days { --accent:var(--green); }
+
+  /* карточки внизу главной: калории, вес, дни */
+  .topic { margin-top:26px; border:1px solid var(--border); border-top:3px solid var(--accent); background:var(--panel); padding:16px 14px; }
+  .topic-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:14px; font-size:.95rem; color:var(--accent); }
+  .topic-head .th-note { font-size:.72rem; color:var(--text-dim); }
+  .topic .week-row { background:transparent; border:none; border-top:1px solid var(--border); padding:10px 0; margin:0; }
+  .topic .week-row b { color:var(--accent); }
+  .topic .path-box { background:transparent; border:none; padding:0 0 12px; margin:0; }
+  .topic canvas { margin:4px 0 12px; }
+  .topic-hint { font-size:.72rem; color:var(--text-dim); margin-bottom:12px; line-height:1.5; }
+
+  /* неделя столбиками: день недели снизу, число сверху */
+  .week-bars { position:relative; display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:12px; }
+  .wb { display:block; min-width:0; padding:0; border:none; background:none; cursor:pointer; font-family:inherit; color:var(--text-dim); text-align:center; }
+  .wb-num { display:block; height:18px; font-size:.68rem; color:var(--text); }
+  .wb-area { position:relative; display:block; height:84px; background:var(--bg3); }
+  .wb-fill { position:absolute; left:0; right:0; bottom:0; background:rgba(0,255,224,.55); }
+  .wb.over .wb-fill { background:rgba(255,45,120,.8); }
+  .wb.over .wb-num { color:var(--magenta); }
+  .wb-goal { position:absolute; left:-3px; right:-3px; border-top:2px dashed rgba(214,232,248,.6); }
+  .wb-day { display:block; margin-top:5px; font-size:.72rem; }
+  .wb.sel .wb-day { color:var(--cyan); }
+  .wb.sel .wb-area { outline:1px solid var(--cyan); }
 
   .week-row { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; padding:9px 14px; border:1px solid var(--border); background:var(--bg2); margin-bottom:3px; font-size:.76rem; }
   .week-row .wk-name { color:var(--text-dim); min-width:72px; }
   .week-row b { font-family:'Orbitron',monospace; font-size:.92rem; color:var(--cyan); }
   .week-row .wk-note { margin-left:auto; text-align:right; font-size:.68rem; color:var(--text-dim); }
+  .week-row .bad { color:var(--magenta); }
+  .week-row .good { color:var(--green); }
+  .path-box { padding:12px 14px; border:1px solid var(--border); background:var(--bg2); margin-bottom:3px; }
+  .path-ends { display:flex; justify-content:space-between; font-size:.7rem; color:var(--text-dim); }
+  .path-ends b { font-family:'Orbitron',monospace; color:var(--text); }
+  .path-bar { height:12px; margin:8px 0; background:var(--bg3); border:1px solid var(--border); overflow:hidden; }
+  .path-fill { height:100%; background:linear-gradient(90deg,var(--cyan),var(--green)); box-shadow:0 0 10px rgba(0,255,136,.4); }
+  .path-text { font-size:.76rem; }
+  .path-text b { font-family:'Orbitron',monospace; color:var(--green); }
+  .path-text .bad { color:var(--magenta); }
+  .path-title { font-size:.85rem; margin-bottom:10px; }
+  .path-title b { font-family:'Orbitron',monospace; font-size:1.15rem; color:var(--yellow); }
+  .stones { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .stone { padding:5px 9px; border:1px solid var(--border); font-size:.74rem; color:var(--text-dim); }
+  .stone.done { background:var(--green); border-color:var(--green); color:var(--bg); font-weight:700; }
+  .stone.now { border-color:var(--yellow); color:var(--yellow); }
+  .path-total { margin-top:12px; font-size:.72rem; color:var(--text-dim); }
+  .log-days { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; }
+  .log-day { height:28px; padding:0; border:1px solid var(--border); background:transparent; color:var(--text-dim); font-family:inherit; font-size:.68rem; cursor:pointer; }
+  .log-day.on { background:var(--green); border-color:var(--green); color:var(--bg); font-weight:700; }
+  .log-day:hover { border-color:var(--cyan); }
+  .stat-sub.over, .stat-sub.over span { color:var(--magenta); }
+  .stat-number.over { color:var(--magenta); text-shadow:0 0 20px rgba(255,45,120,.4); }
   .chart-legend { margin-top:8px; font-size:.68rem; color:var(--text-dim); }
   .chart-legend i { font-style:normal; color:var(--yellow); }
 
@@ -324,8 +376,6 @@
     .meal-btn .mi { font-size:.95rem; }
     .meal-btn .mk { font-size:.8rem; margin-top:2px; }
     .meal-btn .ml { margin-top:3px; }
-    .main-charts { margin-top:10px; gap:6px; }
-    .today-footer { margin-top:9px; padding-top:8px; }
     /* раньше чипы шли одной строкой со свайпом вбок — на телефоне неудобно искать блюдо;
        теперь ряд переносится, а лишнее не рендерим вовсе (см. renderDishes/renderQuickFoods) */
     .quick-foods .empty { flex:0 0 auto; }
@@ -383,27 +433,25 @@
         <div class="card-label" id="dayCardLabel">// калории · сегодня</div>
         <div class="kcal-headline">
           <div><span class="stat-number" id="todayKcal">0</span><span class="stat-unit">ккал</span></div>
-          <div class="stat-sub">из <span id="goalDisplay">2000</span><br>осталось <span id="remainKcal">2000</span></div>
+          <div class="stat-sub" id="kcalSub">из <span id="goalDisplay">2000</span><br><span id="remainLabel">осталось</span> <span id="remainKcal">2000</span></div>
         </div>
         <div class="progress-wrap"><div class="progress-bar" id="kcalBar" style="width:0%"></div></div>
 
-        <div class="main-charts">
-          <div class="chart-row">
-            <div class="chart-row-head"><span>калории · <span id="chartDaysLabel">14</span> дней</span><span class="crh-goal" id="chartGoalNote"></span></div>
-            <canvas id="miniChart"></canvas>
-          </div>
-          <div class="chart-row" id="weightRow">
-            <div class="chart-row-head"><span>вес, кг · тренд</span><span class="crh-goal" id="weightTrendNote"></span></div>
-            <canvas id="miniWeightChart"></canvas>
-          </div>
-        </div>
-
-        <div class="today-footer">
-          <span>Белок <b id="todayProt">0</b> г</span>
-          <span><span id="countLabel">записей</span> <b id="todayCount">0</b></span>
-          <span id="weightToday"></span>
-        </div>
+        <div class="kcal-foot">белок <b id="todayProt">0</b> г</div>
       </div>
+    </div>
+
+    <div class="tiles">
+      <button class="tile t-weight" onclick="openTab('weight')">
+        <span class="tile-name">⚖️ Вес</span>
+        <span class="tile-num" id="tileWeight">—</span>
+        <span class="tile-sub" id="tileWeightSub"></span>
+      </button>
+      <button class="tile t-days" onclick="document.getElementById('daysCard').scrollIntoView({behavior:'smooth',block:'center'})">
+        <span class="tile-name">📅 Дни с записями</span>
+        <span class="tile-num" id="tileDays">—</span>
+        <span class="tile-sub" id="tileDaysSub"></span>
+      </button>
     </div>
 
     <!-- MEAL BAR -->
@@ -434,7 +482,23 @@
 
     <div class="food-list" id="foodList"></div>
 
-    <div id="weekSummary"></div>
+    <section class="topic t-kcal" id="kcalCard">
+      <div class="topic-head"><span>🔥 Калории за неделю</span><span class="th-note" id="weekGoalNote"></span></div>
+      <div class="week-bars" id="weekBars"></div>
+      <div id="weekSummary"></div>
+    </section>
+
+    <section class="topic t-weight" id="weightCard">
+      <div class="topic-head"><span>⚖️ Вес и цель</span><span class="th-note" id="weightCardNote"></span></div>
+      <div id="goalPath"></div>
+      <canvas id="miniWeightChart"></canvas>
+      <div id="goalRows"></div>
+    </section>
+
+    <section class="topic t-days" id="daysCard">
+      <div class="topic-head"><span>📅 Дни с записями</span><span class="th-note" id="logDaysNote"></span></div>
+      <div id="logDays"></div>
+    </section>
 
     <div class="day-tools">
       <button class="btn-add" onclick="repeatPrevDay()" title="перенести записи прошлого дня">↻ повторить вчерашний день</button>
@@ -474,6 +538,7 @@
     <div class="goals-form">
       <div class="goal-field"><label>Дневная цель калорий (ккал)</label><input class="inp" id="goalKcal" type="number" placeholder="2000" style="width:100%"></div>
       <div class="goal-field"><label>Целевой вес (кг)</label><input class="inp" id="goalWeight" type="number" placeholder="65.0" step="0.1" style="width:100%"></div>
+      <div class="goal-field"><label>Стартовый вес (кг)</label><input class="inp" id="goalStart" type="number" placeholder="пусто — первый замер" step="0.1" style="width:100%"></div>
       <div class="goal-field"><label>Рост (см)</label><input class="inp" id="goalHeight" type="number" placeholder="170" style="width:100%"></div>
       <div class="goal-field"><label>Возраст</label><input class="inp" id="goalAge" type="number" placeholder="28" style="width:100%"></div>
       <div class="goal-field">
@@ -908,17 +973,22 @@ function renderToday() {
 
   document.getElementById('todayKcal').textContent = totalKcal;
   document.getElementById('goalDisplay').textContent = goal;
-  document.getElementById('remainKcal').textContent = Math.max(0, goal-totalKcal);
+  const over = totalKcal > goal;
+  document.getElementById('remainLabel').textContent = over ? 'перебор' : 'осталось';
+  document.getElementById('remainKcal').textContent = over ? '+' + (totalKcal-goal) : goal-totalKcal;
+  document.getElementById('kcalSub').classList.toggle('over', over);
+  document.getElementById('todayKcal').classList.toggle('over', over);
   document.getElementById('todayProt').textContent = Math.round(totalProt);
-  document.getElementById('todayCount').textContent = items.length;
   renderDateNav();
 
   const bar = document.getElementById('kcalBar');
   bar.style.width = pct+'%';
   bar.className = 'progress-bar'+(pct>=100?' over':'');
 
-  const lastW = state.weights.length ? state.weights[state.weights.length-1] : null;
-  document.getElementById('weightToday').textContent = lastW ? `вес ${lastW.kg} кг · ${humanDate(lastW.date)}` : 'вес не записан';
+  const lastW = lastWeight(), gp = goalPath();
+  document.getElementById('tileWeight').innerHTML = lastW ? `${lastW.kg} <small>кг</small>` : '—';
+  document.getElementById('tileWeightSub').textContent = !lastW ? 'записать'
+    : !gp ? humanDate(lastW.date) : gp.reached ? 'цель достигнута' : `до ${milestones(gp).next} — ещё ${milestones(gp).left} кг`;
 
   renderMealBar();
   renderFoodList(items, key);
@@ -926,7 +996,9 @@ function renderToday() {
   renderProductNames();
   renderDishes();
   renderQuickFoods();   // список обновляется сам после каждой записи
+  renderGoalPath();
   renderWeekSummary();
+  renderLogDays();
 }
 
 function renderFoodList(items, dayKey) {
@@ -959,8 +1031,6 @@ function renderDateNav() {
   if (back) back.style.display = selectedDate === todayKey() ? 'none' : 'inline-block';
   const card = document.getElementById('dayCardLabel');
   if (card) card.textContent = '// калории · ' + humanDate(selectedDate);
-  const cnt = document.getElementById('countLabel');
-  if (cnt) cnt.textContent = 'записей';
 }
 
 function setSelectedDate(key) {
@@ -1006,49 +1076,32 @@ function earliestDataKey() {
   return keys.length ? keys.sort()[0] : todayKey();
 }
 
-const MAIN_CHART_DAYS = 14;
+const MAIN_WEIGHT_DAYS = 30;
 
-// Два графика друг под другом на общей оси дат: калории и вес
+// Нижние графики главной: калории по дням недели и линия веса
 function renderMiniBars() {
-  const kcalCanvas = document.getElementById('miniChart');
-  const wCanvas = document.getElementById('miniWeightChart');
-  if (!kcalCanvas || !wCanvas) return;
+  renderWeekBars();
+  const canvas = document.getElementById('miniWeightChart');
+  const series = buildDaySeries(shiftKey(todayKey(), -(MAIN_WEIGHT_DAYS-1)), todayKey());
+  const n = series.filter(d => d.kg != null).length;
+  canvas.style.display = n >= 2 ? 'block' : 'none';      // одинокая точка на пустом поле ничего не говорит
+  if (n >= 2) drawCombinedChart(canvas, series, { compact:true, mode:'weight', height:96 });
+  document.getElementById('weightCardNote').textContent = n >= 2 ? `${MAIN_WEIGHT_DAYS} дней` : '';
+}
 
-  const series = buildDaySeries(shiftKey(todayKey(), -(MAIN_CHART_DAYS-1)), todayKey());
-  const daysLabel = document.getElementById('chartDaysLabel');
-  if (daysLabel) daysLabel.textContent = MAIN_CHART_DAYS;
-
-  // график калорий: столбики + пунктир дневной нормы
-  drawCombinedChart(kcalCanvas, series, { compact:true, mode:'kcal', highlight:selectedDate, showDates:false });
-  const goal = state.goals.kcal || 0;
-  const note = document.getElementById('chartGoalNote');
-  if (note) note.textContent = goal ? `норма ${goal}` : '';
-
-  // график веса: линия по датам
-  const weighed = series.filter(d => d.kg != null);
-  const row = document.getElementById('weightRow');
-  if (!state.weights.length) {
-    if (row) row.style.display = 'none';
-  } else {
-    if (row) row.style.display = 'block';
-    // если в окно графика не попал ни один замер — холст пустой, показываем только подпись
-    wCanvas.style.display = weighed.length ? 'block' : 'none';
-    if (weighed.length) drawCombinedChart(wCanvas, series, { compact:true, mode:'weight', showDates:true });
-    const trend = document.getElementById('weightTrendNote');
-    if (trend) {
-      if (weighed.length >= 2) {
-        // цифры — от той же линии тренда, что нарисована; сам последний замер показан строкой ниже
-        const line = weightTrend().filter(p => p.date >= weighed[0].date && p.date <= weighed[weighed.length-1].date);
-        const a = +line[0].kg.toFixed(1), b = +line[line.length-1].kg.toFixed(1), diff = +(b - a).toFixed(1);
-        trend.innerHTML = `${a} → <b style="color:var(--yellow)">${b}</b>${diff ? ` (${diff>0?'+':'−'}${Math.abs(diff)})` : ''}`;
-      } else if (weighed.length === 1) {
-        trend.textContent = `${weighed[0].kg} кг`;
-      } else {
-        const last = state.weights[state.weights.length-1];
-        trend.textContent = `последний замер ${last.kg} кг · ${humanDate(last.date)}`;
-      }
-    }
-  }
+function renderWeekBars() {
+  const goal = state.goals.kcal || 2000;
+  const days = buildDaySeries(shiftKey(todayKey(), -6), todayKey());
+  const max = Math.max(goal * 1.15, ...days.map(d => d.kcal));
+  document.getElementById('weekGoalNote').textContent = `норма ${goal}`;
+  document.getElementById('weekBars').innerHTML = days.map(d => {
+    const [y,m,dd] = d.date.split('-').map(Number);
+    const name = ['вс','пн','вт','ср','чт','пт','сб'][new Date(y, m-1, dd).getDay()];
+    return `<button class="wb${d.kcal > goal ? ' over' : ''}${d.date === selectedDate ? ' sel' : ''}" title="${humanDate(d.date)}" onclick="goToDay('${d.date}')">
+      <span class="wb-num">${d.kcal || '–'}</span>
+      <span class="wb-area"><span class="wb-fill" style="height:${d.kcal/max*100}%"></span><span class="wb-goal" style="bottom:${goal/max*100}%"></span></span>
+      <span class="wb-day">${name}</span></button>`;
+  }).join('');
 }
 
 // ───────────────────────── ИТОГИ НЕДЕЛИ ─────────────────────────
@@ -1071,22 +1124,226 @@ function renderWeekSummary() {
   if (!el) return;
   const end = shiftKey(todayKey(), -1);
   const cur = weekStats(end), prev = weekStats(shiftKey(end, -7));
-  const dw = weightTrendChange(7);
-  if (!cur && dw === null) { el.innerHTML = ''; return; }
+  if (!cur) { el.innerHTML = ''; return; }
+  const row = (name, val, note) => `<div class="week-row"><span class="wk-name">${name}</span><span>${val}</span><span class="wk-note">${note}</span></div>`;
+  const d = cur.kcal - (state.goals.kcal || 2000);
+  const vsGoal = Math.abs(d) <= 50 ? 'в норме' : d < 0 ? `ниже нормы на ${-d}` : `<span class="bad">перебор +${d}</span>`;
+  el.innerHTML = row('В среднем', `<b>${cur.kcal}</b> в день`, vsGoal)
+    + row('Белок', `<b>${cur.prot}</b> г в день`, prev ? `неделей раньше ${prev.prot} г` : '')
+    + `<div class="topic-hint" style="margin:0">Без сегодняшнего дня${cur.days < 7 ? `, записано ${cur.days} из 7` : ''}.</div>`;
+}
 
+// ───────────────────────── ПУТЬ К ЦЕЛИ И ПРОГНОЗ ─────────────────────────
+const KCAL_PER_KG = 7700;      // энергия в килограмме веса — принятая оценка
+
+function lastWeight() { return state.weights.length ? state.weights[state.weights.length-1] : null; }
+function startWeight() { return state.goals.start || (state.weights.length ? state.weights[0].kg : null); }
+
+// Сколько пройдено: от старта до цели, в обе стороны (похудеть или набрать)
+function goalPath() {
+  const cur = lastWeight(), goal = state.goals.weight, start = startWeight();
+  if (!cur || !goal || !start || start === goal) return null;
+  const dir = goal < start ? -1 : 1;
+  const total = +Math.abs(goal - start).toFixed(1);
+  const done = +((cur.kg - start) * dir).toFixed(1);
+  const left = +((goal - cur.kg) * dir).toFixed(1);
+  return { start, goal, dir, total, done, left, cur: cur.kg, reached: left <= 0, pct: Math.max(0, Math.min(100, done/total*100)) };
+}
+
+// Рубежи: круглые десятки между стартом и целью (170, 160, 150…), последний — сама цель.
+// Взятый рубеж не пропадает из-за воды: снимаем его, только если вес ушёл обратно больше чем на 2 кг.
+const STONE_STEP = 10, STONE_SLACK = 2;
+function milestones(p) {
+  const beyond = (kg, m) => (kg - m) * p.dir >= 0;
+  const list = [];
+  let m = p.dir < 0 ? Math.floor(p.start/STONE_STEP)*STONE_STEP : Math.ceil(p.start/STONE_STEP)*STONE_STEP;
+  for (; (p.goal - m) * p.dir > 0; m += STONE_STEP * p.dir) {
+    if (Math.abs(m - p.start) >= 3 && Math.abs(m - p.goal) >= 3) list.push(m);   // слишком близкий рубеж — не рубеж
+  }
+  list.push(p.goal);
+  const stones = list.map(kg => ({ kg, done: beyond(p.cur, kg)
+    || (Math.abs(p.cur - kg) <= STONE_SLACK && state.weights.some(w => beyond(w.kg, kg))) }));
+  const i = stones.findIndex(x => !x.done);
+  if (i < 0) return { stones, i, next: null };
+  const next = stones[i].kg, from = i ? stones[i-1].kg : p.start;
+  return { stones, i, next, left: +Math.abs(next - p.cur).toFixed(1),
+           pct: Math.max(0, Math.min(100, (p.cur - from) / (next - from) * 100)) };
+}
+
+// Расход энергии в день (Миффлин — Сан Жеор)
+function dailyBurn(kg, g) {
+  if (!g.height || !g.age || !g.gender) return null;
+  return (10*kg + 6.25*g.height - 5*g.age + (g.gender === 'f' ? -161 : 5)) * (g.activity || 1.55);
+}
+function goalTooLow(g) { return !!(g.weight && g.height && g.weight / Math.pow(g.height/100, 2) < 18.5); }
+
+// План: когда будет цель, если есть ровно по норме. Считаем по дням — чем меньше вес, тем меньше расход.
+function planEta(kg, g, from) {
+  if (!g.weight || !g.kcal || goalTooLow(g) || dailyBurn(kg, g) === null || kg === g.weight) return null;
+  const dir = g.weight < kg ? -1 : 1;
+  for (let d = 1; d <= 1095; d++) {
+    const step = (g.kcal - dailyBurn(kg, g)) / KCAL_PER_KG;
+    if (step * dir <= 0) return null;          // при такой норме вес к цели не идёт
+    kg += step;
+    if ((g.weight - kg) * dir <= 0) return shiftKey(from, d);
+  }
+  return null;
+}
+
+// План фиксируем один раз и меняем только вместе с целями — иначе не с чем сравнить «раньше или позже».
+// Вызывать только когда цели уже подтянуты из облака: функция ставит им свежую отметку.
+function ensurePlan() {
+  const g = state.goals, cur = lastWeight();
+  const sig = [g.weight, g.kcal, g.height, g.age, g.gender, g.activity].join('|');
+  if (g.plan && g.plan.sig === sig) return false;
+  const eta = cur ? planEta(cur.kg, g, todayKey()) : null;
+  if (!eta && !g.plan) return false;
+  if (eta) g.plan = { sig, eta, kcal: g.kcal, from: todayKey(), kg: cur.kg }; else delete g.plan;
+  state.profileMt = Date.now();
+  return true;
+}
+
+// Настоящий темп, кг в день: прямая по всем замерам за 4 недели. null — данных мало или они старые
+function weightPace() {
+  const last = lastWeight();
+  if (!last || daysBetween(last.date, todayKey()) > 10) return null;
+  const pts = state.weights.map(w => ({ x: daysBetween(last.date, w.date), y: w.kg })).filter(p => p.x >= -28);
+  if (pts.length < 4 || -pts[0].x < 14) return null;
+  const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length, my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  return pts.reduce((s, p) => s + (p.x-mx)*(p.y-my), 0) / pts.reduce((s, p) => s + (p.x-mx)*(p.x-mx), 0);
+}
+
+// Точная дата обманывала бы: говорим «середина мая»
+function roughDate(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  return `${d <= 10 ? 'начало' : d <= 20 ? 'середина' : 'конец'} ${months[m-1]}` + (y !== new Date().getFullYear() ? ' ' + y : '');
+}
+function roughSpan(days) {
+  if (days < 14) return `${days} ${plural(days, 'день', 'дня', 'дней')}`;
+  if (days < 60) { const w = Math.round(days/7); return `${w} ${plural(w, 'неделю', 'недели', 'недель')}`; }
+  const m = Math.round(days/30.4); return `${m} ${plural(m, 'месяц', 'месяца', 'месяцев')}`;
+}
+
+// Что сказать про прогноз: { eta, pace, plan, verdict, cls }
+function forecast(p) {
+  const g = state.goals, plan = g.plan || null;
+  if (goalTooLow(g)) return { verdict: 'Цель ниже здорового веса для вашего роста, поэтому прогноз не считаю', cls: 'bad' };
+  const pace = weightPace();
+  const out = { plan, pace: pace === null ? null : +(pace*7).toFixed(1), eta: null, verdict: '', cls: '' };
+
+  if (pace !== null) {
+    const days = p.left / (pace * p.dir);
+    if (pace * p.dir <= 0 || days > 1095) { out.verdict = p.dir < 0 ? 'За последние недели вес почти не снижается' : 'За последние недели вес почти не растёт'; out.cls = 'bad'; return out; }
+    out.eta = shiftKey(todayKey(), Math.max(1, Math.round(days)));
+    // слишком быстрое похудение не хвалим: уходят мышцы, и вес потом возвращается
+    if (p.dir < 0 && -pace*7 > p.cur*0.01) { out.verdict = 'Быстрее 1% веса в неделю — это слишком. Ешьте ближе к норме'; out.cls = 'bad'; return out; }
+    if (plan) {
+      const diff = daysBetween(out.eta, plan.eta);
+      if (diff >= 7) { out.verdict = `Идёте быстрее плана: цель на ${roughSpan(diff)} раньше`; out.cls = 'good'; }
+      else if (diff <= -7) { out.verdict = `Отстаёте от плана на ${roughSpan(-diff)}`; out.cls = 'bad'; }
+      else { out.verdict = 'Идёте точно по плану'; out.cls = 'good'; }
+    }
+  }
+  if (!plan) {
+    const burn = dailyBurn(p.cur, g);
+    if (burn === null) out.verdict = 'Заполните рост, возраст и пол в Настройках — посчитаю план по калориям';
+    else if (p.dir < 0 && g.kcal >= burn - 50) {
+      const kcal = Math.max(g.gender === 'm' ? 1500 : 1200, Math.round((burn - 550)/10)*10);
+      out.verdict = `Норма ${g.kcal} ккал по расчёту держит вес на месте. Чтобы снижать, нужно около ${kcal}`; out.cls = 'bad';
+    }
+  }
+  return out;
+}
+
+function trendAt(tr, date) {
+  if (!tr.length || tr[0].date > date) return null;
+  const i = tr.findIndex(p => p.date >= date);
+  if (i < 0) return tr[tr.length-1].kg;
+  const p = tr[i], q = tr[i-1];
+  return (p.date === date || !q) ? p.kg : q.kg + (p.kg - q.kg) * daysBetween(q.date, date) / daysBetween(q.date, p.date);
+}
+
+function renderGoalPath() {
+  const el = document.getElementById('goalPath');
+  if (!el) return;
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const row = (name, val, note) => `<div class="week-row"><span class="wk-name">${name}</span><span>${val}</span><span class="wk-note">${note}</span></div>`;
-  let html = '';
-  if (cur) {
-    const d = cur.kcal - (state.goals.kcal || 2000);
-    const vsGoal = Math.abs(d) <= 50 ? 'в норме' : `${d < 0 ? 'ниже' : 'выше'} нормы на ${Math.abs(d)}`;
-    html += row('Калории', `<b>${cur.kcal}</b> в день`, vsGoal + (cur.days < 7 ? ` · записано ${cur.days} из 7 дней` : ''));
-    html += row('Белок', `<b>${cur.prot}</b> г в день`, prev ? `неделей раньше ${prev.prot} г` : '');
+  const p = goalPath();
+  let html = '', top = '';
+
+  if (p) {
+    const text = p.reached ? `<b>Цель достигнута!</b> ${p.start} → ${p.cur} кг`
+      : p.done < 0 ? `<span class="bad">сейчас на ${-p.done} кг дальше от цели, чем на старте</span> · осталось ${p.left} кг`
+      : `пройдено <b>${p.done}</b> из ${p.total} кг · осталось ${p.left}`;
+    const ms = milestones(p);
+    const bar = (pct) => `<div class="path-bar"><div class="path-fill" style="width:${pct}%"></div></div>`;
+    if (p.reached || ms.stones.length < 2) {
+      top = `<div class="path-box">
+        <div class="path-ends"><span>старт <b>${p.start}</b></span><span>цель <b>${p.goal}</b></span></div>
+        ${bar(p.reached ? 100 : p.pct)}<div class="path-text">${text}</div></div>`;
+    } else {
+      top = `<div class="path-box">
+        <div class="path-title">Рубеж ${ms.i+1} из ${ms.stones.length}: <b>${ms.next}</b> кг</div>
+        ${bar(ms.pct)}<div class="path-text">осталось <b>${ms.left}</b> кг</div>
+        <div class="stones">${ms.stones.map((x, k) => `<span class="stone${x.done ? ' done' : k === ms.i ? ' now' : ''}">${x.done ? '✓ ' : ''}${x.kg}</span>`).join('')}</div>
+        <div class="path-total">Вся цель: ${text}</div></div>`;
+    }
+    if (!p.reached) {
+      const f = forecast(p);
+      const split = ms.stones.length > 1 && ms.next !== p.goal;
+      if (split) {
+        // по настоящему темпу, а пока замеров мало — по плану калорий
+        const g = Object.assign({}, state.goals, { weight: ms.next });
+        const eta = f.eta ? shiftKey(todayKey(), Math.max(1, Math.round(ms.left / (weightPace() * p.dir)))) : f.pace === null ? planEta(p.cur, g, todayKey()) : null;
+        if (eta) html += row(`До ${ms.next} кг`, `<b>${roughDate(eta)}</b>`, f.eta ? 'в вашем темпе' : `если есть ${g.kcal} ккал в день`);
+      }
+      if (f.eta) html += row(split ? `До ${p.goal} кг` : 'Прогноз', `<b>${roughDate(f.eta)}</b>`, `ваш темп ${signed(f.pace)} кг в неделю`);
+      if (f.plan) html += row(split ? 'План на всю цель' : 'План', roughDate(f.plan.eta), `если есть ${f.plan.kcal} ккал в день`);
+      if (f.pace === null && !f.verdict) f.verdict = 'Для прогноза нужны 4 замера за две недели и свежий вес';
+      if (f.verdict) html += `<div class="week-row"><span class="${f.cls}">${f.verdict}</span></div>`;
+    }
+  } else if (state.weights.length && !state.goals.weight) {
+    top = '<div class="topic-hint">Укажите целевой вес в Настройках — покажу путь и прогноз.</div>';
+  } else if (!state.weights.length) {
+    top = '<div class="topic-hint">Запишите первый вес во вкладке «Вес» — отсюда начнётся график.</div>';
   }
-  html += dw === null
-    ? row('Вес', '—', 'нужно хотя бы 3 замера за неделю-две')
-    : row('Вес', `<b>${signed(dw)}</b> кг`, 'за неделю, по тренду');
-  el.innerHTML = '<div class="section-label"><span class="sl-text">итоги недели</span></div>' + html;
+
+  // сравнение с собой: по тренду, иначе сравнивались бы два случайных дня
+  const tr = weightTrend(), last = lastWeight();
+  if (tr.length >= 3 && daysBetween(last.date, todayKey()) <= 10) {
+    const dw = weightTrendChange(7);
+    if (dw !== null) html += row('За неделю', `<b>${signed(dw)}</b> кг`, 'по тренду');
+    [[30, 'Месяц назад'], [90, '3 месяца назад']].forEach(([days, name]) => {
+      const was = trendAt(tr, shiftKey(last.date, -days));
+      if (was === null) return;
+      const a = +was.toFixed(1), b = +tr[tr.length-1].kg.toFixed(1);
+      html += row(name, `${a} → <b>${b}</b> кг`, `${signed(+(b-a).toFixed(1))} кг по тренду`);
+    });
+  }
+  el.innerHTML = top;
+  document.getElementById('goalRows').innerHTML = html;
+}
+
+// Дни с записями за последние 30: пропуск ничего не обнуляет. Пустой день можно нажать и дописать.
+function renderLogDays() {
+  const el = document.getElementById('logDays');
+  if (!el) return;
+  const has = (k) => (state.entries[k] || []).length > 0;
+  const first = Object.keys(state.entries).filter(has).sort()[0];
+  const show = (n, total) => {
+    document.getElementById('tileDays').innerHTML = `${n} <small>из ${total}</small>`;
+    document.getElementById('tileDaysSub').textContent = has(todayKey()) ? 'сегодня записано' : 'сегодня пока пусто';
+    document.getElementById('logDaysNote').textContent = `${n} из ${total}`;
+  };
+  if (!first) { show(0, 30); el.innerHTML = '<div class="topic-hint" style="margin:0">Запишите первую еду — день отметится сам.</div>'; return; }
+  const end = has(todayKey()) ? todayKey() : shiftKey(todayKey(), -1);   // сегодня ещё не пропуск
+  const days = [];
+  for (let i = 29; i >= 0; i--) { const k = shiftKey(end, -i); if (k >= first) days.push(k); }
+  const n = days.filter(has).length;
+  show(n, days.length);
+  el.innerHTML = `<div class="topic-hint">Последние 30 дней. Зелёный — еда записана.${n < days.length ? ' Пустой можно нажать и дописать.' : ''}</div>
+    <div class="log-days">${days.map(k => `<button class="log-day${has(k) ? ' on' : ''}" title="${humanDate(k)}" onclick="goToDay('${k}')">${+k.slice(8)}</button>`).join('')}</div>`;
 }
 
 // ───────────────────────── QUICK ADD (frequency-based) ─────────────────────────
@@ -2415,19 +2672,27 @@ function renderPeriodSwitch() {
   ).join('');
 }
 
-// Тренд: сглаженный вес. Вода и соль качают замер на 1–2 кг за день, поэтому каждый новый
-// замер сдвигает линию лишь частично — тем сильнее, чем больше дней прошло с прошлого.
+// Тренд: сглаженный вес. Вода и соль качают замер на 1–2 кг за день, поэтому для каждого дня
+// проводим прямую через соседние замеры: ближние весят больше, дальние меньше.
+// Обычное среднее при похудении отставало бы и рисовало линию выше всех точек.
 const TREND_DAYS = 7;
 function daysBetween(a, b) {
   const t = (k) => { const [y,m,d] = k.split('-').map(Number); return Date.UTC(y, m-1, d); };
   return Math.round((t(b) - t(a)) / 86400000);
 }
 function weightTrend() {
-  let v = null, prev = null;
-  return (state.weights || []).map(w => {
-    v = v === null ? w.kg : v + (1 - Math.exp(-daysBetween(prev, w.date) / TREND_DAYS)) * (w.kg - v);
-    prev = w.date;
-    return { date: w.date, kg: v };
+  const ws = state.weights || [];
+  return ws.map((w, i) => {
+    const near = [];
+    const add = (p) => { const x = daysBetween(w.date, p.date); if (Math.abs(x) > 4*TREND_DAYS) return false;
+                         near.push({ x, y: p.kg, k: Math.exp(-x*x / (2*TREND_DAYS*TREND_DAYS)) }); return true; };
+    for (let j = i; j >= 0 && add(ws[j]); j--);
+    for (let j = i+1; j < ws.length && add(ws[j]); j++);
+    const sum = (f) => near.reduce((s, p) => s + p.k*f(p), 0);
+    const n = sum(() => 1), mx = sum(p => p.x)/n, my = sum(p => p.y)/n;
+    // +20 гасит наклон, когда замеров мало: два дня подряд ещё не тренд
+    const slope = sum(p => (p.x-mx)*(p.y-my)) / (sum(p => (p.x-mx)*(p.x-mx)) + 20);
+    return { date: w.date, kg: my - slope*mx };
   });
 }
 // На сколько тренд сдвинулся за последние days дней; null — данных мало или они старые
@@ -2436,13 +2701,8 @@ function weightTrendChange(days) {
   if (tr.length < 3) return null;
   const last = tr[tr.length-1];
   if (daysBetween(last.date, todayKey()) > days) return null;
-  const from = shiftKey(last.date, -days);
-  if (tr[0].date > from) return null;
-  const i = tr.findIndex(p => p.date >= from);
-  const p = tr[i], q = tr[i-1];
-  const start = (p.date === from || !q) ? p.kg
-              : q.kg + (p.kg - q.kg) * daysBetween(q.date, from) / daysBetween(q.date, p.date);
-  return +(last.kg - start).toFixed(1);
+  const start = trendAt(tr, shiftKey(last.date, -days));
+  return start === null ? null : +(last.kg - start).toFixed(1);
 }
 
 function renderChartSummary(series) {
@@ -2526,10 +2786,11 @@ function drawCombinedChart(canvas, series, opts) {
   opts = opts || {};
   const compact = !!opts.compact;
   const dpr = window.devicePixelRatio || 1;
-  const avail = (canvas.parentElement && canvas.parentElement.clientWidth) || 0;
-  if (!avail) return; // панель скрыта — перерисуем, когда станет видимой (switchTab)
-  const W = Math.max(160, compact ? avail : avail - 40);
-  const H = compact ? (opts.showDates !== false ? 52 : 44) : 190;
+  const box = canvas.parentElement;
+  if (!box || !box.clientWidth) return; // панель скрыта — перерисуем, когда станет видимой (switchTab)
+  const bs = getComputedStyle(box);
+  const W = Math.max(160, box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight));
+  const H = compact ? (opts.height || 52) : 190;
   canvas.width = W*dpr; canvas.height = H*dpr;
   canvas.style.width = W+'px'; canvas.style.height = H+'px';
   const ctx = canvas.getContext('2d');
@@ -2647,9 +2908,12 @@ function drawCombinedChart(canvas, series, opts) {
   if (!withDates) return;
   ctx.fillStyle = '#A8BBCD'; ctx.font = "9px 'Share Tech Mono'"; ctx.textAlign = 'center';
   const step = Math.max(1, Math.ceil(series.length/7));
+  const lastI = series.length-1;
   series.forEach((d,i) => {
-    if (i % step === 0 || i === series.length-1) {
-      ctx.fillText(d.date.slice(5).replace('-','/'), xOf(i), H-5);
+    // последнюю дату показываем всегда, а соседнюю с ней пропускаем, иначе они налезут друг на друга
+    if (i === lastI || (i % step === 0 && lastI - i >= step)) {
+      const x = Math.max(14, Math.min(W-14, xOf(i)));
+      ctx.fillText(d.date.slice(8) + '.' + d.date.slice(5,7), x, H-5);
     }
   });
 }
@@ -2658,12 +2922,16 @@ function addWeight() {
   const kg = parseFloat(document.getElementById('weightInput').value);
   const date = document.getElementById('weightDate').value || todayKey();
   if (!kg || kg<20 || kg>300) { toast('ERROR: некорректный вес'); return; }
+  const taken = () => { const p = goalPath(); return p ? milestones(p).stones.filter(x => x.done).map(x => x.kg) : []; };
+  const before = taken();
   state.weights = state.weights.filter(e=>e.date!==date);
   state.weights.push({date, kg, mt: Date.now()});
   state.weights.sort((a,b)=>a.date.localeCompare(b.date));
+  ensurePlan();
   save(); renderWeight(); renderToday(); renderProgress();
   document.getElementById('weightInput').value='';
-  toast(`${kg} кг записано [${date}]`);
+  const fresh = taken().filter(x => !before.includes(x));
+  toast(fresh.length && state.weights.length > 1 ? `Рубеж ${fresh[fresh.length-1]} кг взят!` : `${kg} кг записано [${date}]`);
 }
 
 // по дате, а не по номеру: замер на дату уникален, порядок может измениться синхронизацией
@@ -2725,11 +2993,15 @@ function toggleHistory(k) {
   if (el) el.style.display = openHistoryDays.has(k) ? 'block' : 'none';
 }
 
+function openTab(name) {
+  const btn = [...document.querySelectorAll('.tab-btn')].find(b => b.getAttribute('onclick').includes(`'${name}'`));
+  switchTab(name, btn);
+}
+
 // перейти на вкладку «Сегодня» к конкретному дню (чтобы дописать записи)
 function goToDay(k) {
   setSelectedDate(k);
-  const btn = document.querySelector('.tab-btn');
-  switchTab('today', btn);
+  openTab('today');
   window.scrollTo({ top:0, behavior:'smooth' });
 }
 
@@ -2738,6 +3010,7 @@ function loadGoalsUI() {
   const g = state.goals;
   if (g.kcal) document.getElementById('goalKcal').value = g.kcal;
   if (g.weight) document.getElementById('goalWeight').value = g.weight;
+  document.getElementById('goalStart').value = g.start || '';
   if (g.height) document.getElementById('goalHeight').value = g.height;
   if (g.age) document.getElementById('goalAge').value = g.age;
   if (g.gender) document.getElementById('goalGender').value = g.gender;
@@ -2749,11 +3022,13 @@ function loadGoalsUI() {
 function saveGoals() {
   state.goals.kcal = parseInt(document.getElementById('goalKcal').value) || 2000;
   state.goals.weight = parseFloat(document.getElementById('goalWeight').value) || null;
+  state.goals.start = parseFloat(document.getElementById('goalStart').value) || null;
   state.goals.height = parseInt(document.getElementById('goalHeight').value) || null;
   state.goals.age = parseInt(document.getElementById('goalAge').value) || null;
   state.goals.gender = document.getElementById('goalGender').value;
   state.goals.activity = parseFloat(document.getElementById('goalActivity').value) || 1.55;
   state.profileMt = Date.now();
+  ensurePlan();
   save(); renderToday(); renderProgress();
   toast('Цели сохранены');
 }
@@ -2796,7 +3071,7 @@ function renderProgress() {
   const cur = state.weights[state.weights.length-1].kg;
   const diff = Math.abs(cur-g.weight).toFixed(1);
   const dir = cur>g.weight ? 'осталось сбросить' : 'осталось набрать';
-  const total = (state.weights[0].kg-cur).toFixed(1);
+  const total = (startWeight()-cur).toFixed(1);
   el.innerHTML = `
     &gt; Текущий вес: <strong>${cur} кг</strong><br>
     &gt; Цель: <strong>${g.weight} кг</strong><br>
@@ -2854,7 +3129,7 @@ function cleanBackup(raw) {
       usageCount:num(p.usageCount) || 1, lastAmount:num(p.lastAmount) || 1, lastUsed:okDay(p.lastUsed) ? p.lastUsed : null };
   });
   const g = raw.goals;
-  if (g && typeof g === 'object') out.goals = { kcal:num(g.kcal) || 2000, weight:num(g.weight) || null, height:num(g.height) || null,
+  if (g && typeof g === 'object') out.goals = { kcal:num(g.kcal) || 2000, weight:num(g.weight) || null, start:num(g.start) || null, height:num(g.height) || null,
     age:num(g.age) || null, gender:['f','m'].includes(g.gender) ? g.gender : '', activity:num(g.activity) || 1.55 };
   return out;
 }
@@ -2886,6 +3161,7 @@ function restoreBackup(b) {
     if (!cur || (cur.usageCount || 0) < b.products[k].usageCount) state.products[k] = { ...b.products[k], mt };
   });
   if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = b.goals; state.profileMt = mt; }
+  ensurePlan();
   save(); renderAll(); loadGoalsUI(); renderProgress();
   return got;
 }
@@ -3320,6 +3596,7 @@ async function loadCloud() {
       if (переехало) setSyncStatus('Переношу данные в новое хранилище…');
     }
     ensureDefaults();
+    ensurePlan();             // цели уже свежие — можно посчитать план, если его ещё нет
     await pushChanges();
     dirty = false;
     setSyncStatus('✓ синхронизировано');
