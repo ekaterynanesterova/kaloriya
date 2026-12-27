@@ -138,21 +138,30 @@
   /* главная: калории и вес двумя графиками друг под другом в одной плашке */
   .kcal-headline { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .kcal-headline .stat-sub { text-align:right; line-height:1.5; }
-  .kcal-foot { margin-top:12px; font-size:.8rem; color:var(--text-dim); }
-  .kcal-foot b { font-family:'Orbitron',monospace; font-size:1rem; color:var(--text-bright); }
-
-  /* две плашки: одна плашка — одна цифра, у каждой темы свой цвет */
-  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
-  .tile { text-align:left; padding:12px 14px; cursor:pointer; font-family:inherit; color:var(--text); background:var(--bg2);
-          border:1px solid var(--border); border-left:4px solid var(--accent); }
-  .tile:hover { border-color:var(--accent); }
-  .tile-name { display:block; font-size:.76rem; color:var(--text); }
-  .tile-num { display:block; margin:6px 0 4px; font-family:'Orbitron',monospace; font-size:1.35rem; font-weight:700; color:var(--accent); line-height:1.1; }
-  .tile-num small { font-family:'Share Tech Mono',monospace; font-size:.72rem; font-weight:400; color:var(--text-dim); }
-  .tile-sub { display:block; font-size:.7rem; color:var(--text-dim); }
   .t-kcal { --accent:var(--cyan); } .t-weight { --accent:var(--yellow); } .t-days { --accent:var(--green); }
 
-  /* карточки внизу главной: калории, вес, дни */
+  /* складные плашки: шапка видна всегда, подробности раскрываются нажатием */
+  .fold { margin-top:10px; }
+  .fold.stat-card::before { background:var(--accent); box-shadow:none; }
+  .fold-head { cursor:pointer; -webkit-tap-highlight-color:rgba(0,255,224,.1); }
+  .fold-top { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:.74rem; color:var(--text-dim); }
+  .fold-top .ft-name { color:var(--accent); }
+  .fold-top .ft-side { margin-left:auto; }
+  .fold-top .ft-side b { font-family:'Orbitron',monospace; color:var(--text-bright); }
+  .fold-top::after { content:'▾'; font-size:.95rem; line-height:1; color:var(--accent); transition:transform .2s; }
+  .fold.open .fold-top::after { transform:rotate(180deg); }
+  .fold-body { display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .fold.open .fold-body { display:block; }
+  .fold .stat-number { color:var(--accent); font-size:1.9rem; }
+  .fold .progress-wrap { margin-top:10px; height:8px; }
+  .fold .topic-hint { margin:0; }
+  .t-weight .progress-bar { background:var(--yellow); box-shadow:0 0 8px rgba(255,210,74,.5); }
+  .t-weight .stat-number { text-shadow:0 0 20px rgba(255,210,74,.35); }
+  .t-days .fold-top { margin-bottom:0; }
+  .fold canvas { margin:8px 0 6px; }
+  .fold-link { padding:8px 0 0; border:none; background:none; color:var(--accent); font-family:inherit; font-size:.74rem; cursor:pointer; }
+
+  /* карточка с подробностями */
   .topic { margin-top:26px; border:1px solid var(--border); border-top:3px solid var(--accent); background:var(--panel); padding:16px 14px; }
   .topic-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:14px; font-size:.95rem; color:var(--accent); }
   .topic-head .th-note { font-size:.72rem; color:var(--text-dim); }
@@ -163,10 +172,10 @@
   .topic-hint { font-size:.72rem; color:var(--text-dim); margin-bottom:12px; line-height:1.5; }
 
   /* неделя столбиками: день недели снизу, число сверху */
-  .week-bars { position:relative; display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:12px; }
+  .week-bars { position:relative; display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:8px; }
   .wb { display:block; min-width:0; padding:0; border:none; background:none; cursor:pointer; font-family:inherit; color:var(--text-dim); text-align:center; }
   .wb-num { display:block; height:18px; font-size:.68rem; color:var(--text); }
-  .wb-area { position:relative; display:block; height:84px; background:var(--bg3); }
+  .wb-area { position:relative; display:block; height:52px; background:var(--bg3); }
   .wb-fill { position:absolute; left:0; right:0; bottom:0; background:rgba(0,255,224,.55); }
   .wb.over .wb-fill { background:rgba(255,45,120,.8); }
   .wb.over .wb-num { color:var(--magenta); }
@@ -179,7 +188,8 @@
   .week-row .wk-name { color:var(--text-dim); min-width:72px; }
   .week-row b { font-family:'Orbitron',monospace; font-size:.92rem; color:var(--cyan); }
   .week-row .wk-note { margin-left:auto; text-align:right; font-size:.68rem; color:var(--text-dim); }
-  .week-row .bad { color:var(--magenta); }
+  .week-row .bad, .topic-hint .bad { color:var(--magenta); }
+  .topic-hint .good { color:var(--green); }
   .week-row .good { color:var(--green); }
   .path-box { padding:12px 14px; border:1px solid var(--border); background:var(--bg2); margin-bottom:3px; }
   .path-ends { display:flex; justify-content:space-between; font-size:.7rem; color:var(--text-dim); }
@@ -189,19 +199,14 @@
   .path-text { font-size:.76rem; }
   .path-text b { font-family:'Orbitron',monospace; color:var(--green); }
   .path-text .bad { color:var(--magenta); }
-  .path-title { font-size:.85rem; margin-bottom:10px; }
-  .path-title b { font-family:'Orbitron',monospace; font-size:1.15rem; color:var(--yellow); }
-  .stones { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
-  .stone { padding:5px 9px; border:1px solid var(--border); font-size:.74rem; color:var(--text-dim); }
+  .stones { display:flex; flex-wrap:wrap; gap:4px; }
+  .stone { flex:1 0 auto; text-align:center; padding:4px 5px; border:1px solid var(--border); font-size:.68rem; color:var(--text-dim); }
   .stone.done { background:var(--green); border-color:var(--green); color:var(--bg); font-weight:700; }
   .stone.now { border-color:var(--yellow); color:var(--yellow); }
-  .path-total { margin-top:12px; font-size:.72rem; color:var(--text-dim); }
   .log-days { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; }
   .log-day { height:28px; padding:0; border:1px solid var(--border); background:transparent; color:var(--text-dim); font-family:inherit; font-size:.68rem; cursor:pointer; }
   .log-day.on { background:var(--green); border-color:var(--green); color:var(--bg); font-weight:700; }
   .log-day:hover { border-color:var(--cyan); }
-  .stat-sub.over, .stat-sub.over span { color:var(--magenta); }
-  .stat-number.over { color:var(--magenta); text-shadow:0 0 20px rgba(255,45,120,.4); }
   .chart-legend { margin-top:8px; font-size:.68rem; color:var(--text-dim); }
   .chart-legend i { font-style:normal; color:var(--yellow); }
 
@@ -370,7 +375,12 @@
     .date-nav { margin-top:10px; }
     .date-nav-btn { width:32px; height:32px; min-width:32px; }
     .date-nav-input { padding:5px 8px; font-size:.7rem; }
-    .stat-card { padding:14px; }
+    .stat-card { padding:12px 14px; }
+    /* шапка ниже: дата и так стоит строкой под вкладками */
+    .header { padding:14px 0 10px; gap:8px; }
+    .logo { font-size:1.6rem; }
+    .date-display { display:none; }
+    .tabs { margin-top:8px; }
     .meal-bar { margin-top:12px; gap:6px; }
     .meal-btn { padding:7px 4px; }
     .meal-btn .mi { font-size:.95rem; }
@@ -428,30 +438,43 @@
       <button class="date-nav-btn" id="dayNextBtn" onclick="shiftSelectedDate(1)" title="следующий день">▶</button>
       <button class="date-today-link" id="backToTodayBtn" onclick="setSelectedDate(todayKey())" style="display:none">↩ сегодня</button>
     </div>
-    <div class="today-grid">
-      <div class="stat-card">
-        <div class="card-label" id="dayCardLabel">// калории · сегодня</div>
+    <div class="stat-card fold t-kcal" data-fold="kcal">
+      <div class="fold-head" role="button" tabindex="0">
+        <div class="fold-top"><span class="ft-name" id="dayCardLabel">🔥 калории · сегодня</span><span class="ft-side">белок <b id="todayProt">0</b> г</span></div>
         <div class="kcal-headline">
           <div><span class="stat-number" id="todayKcal">0</span><span class="stat-unit">ккал</span></div>
           <div class="stat-sub" id="kcalSub">из <span id="goalDisplay">2000</span><br><span id="remainLabel">осталось</span> <span id="remainKcal">2000</span></div>
         </div>
         <div class="progress-wrap"><div class="progress-bar" id="kcalBar" style="width:0%"></div></div>
-
-        <div class="kcal-foot">белок <b id="todayProt">0</b> г</div>
+      </div>
+      <div class="fold-body">
+        <div class="week-bars" id="weekBars"></div>
+        <div class="topic-hint" id="weekSummary"></div>
       </div>
     </div>
 
-    <div class="tiles">
-      <button class="tile t-weight" onclick="openTab('weight')">
-        <span class="tile-name">⚖️ Вес</span>
-        <span class="tile-num" id="tileWeight">—</span>
-        <span class="tile-sub" id="tileWeightSub"></span>
-      </button>
-      <button class="tile t-days" onclick="document.getElementById('daysCard').scrollIntoView({behavior:'smooth',block:'center'})">
-        <span class="tile-name">📅 Дни с записями</span>
-        <span class="tile-num" id="tileDays">—</span>
-        <span class="tile-sub" id="tileDaysSub"></span>
-      </button>
+    <div class="stat-card fold t-weight" data-fold="weight" id="weightCard">
+      <div class="fold-head" role="button" tabindex="0">
+        <div class="fold-top"><span class="ft-name" id="weightCardLabel">⚖️ вес</span><span class="ft-side" id="weightCardSide"></span></div>
+        <div class="kcal-headline">
+          <div><span class="stat-number" id="weightNow">—</span><span class="stat-unit">кг</span></div>
+          <div class="stat-sub" id="weightSub"></div>
+        </div>
+        <div class="progress-wrap" id="weightBarWrap"><div class="progress-bar" id="weightBar" style="width:0%"></div></div>
+      </div>
+      <div class="fold-body">
+        <div class="stones" id="stones"></div>
+        <canvas id="miniWeightChart"></canvas>
+        <div class="topic-hint" id="weightHint"></div>
+        <button class="fold-link" onclick="openTab('weight')">записать вес и подробности →</button>
+      </div>
+    </div>
+
+    <div class="stat-card fold t-days" data-fold="days">
+      <div class="fold-head" role="button" tabindex="0">
+        <div class="fold-top"><span class="ft-name">📅 дни с записями</span><span class="ft-side" id="logDaysNote"></span></div>
+      </div>
+      <div class="fold-body" id="logDays"></div>
     </div>
 
     <!-- MEAL BAR -->
@@ -482,24 +505,6 @@
 
     <div class="food-list" id="foodList"></div>
 
-    <section class="topic t-kcal" id="kcalCard">
-      <div class="topic-head"><span>🔥 Калории за неделю</span><span class="th-note" id="weekGoalNote"></span></div>
-      <div class="week-bars" id="weekBars"></div>
-      <div id="weekSummary"></div>
-    </section>
-
-    <section class="topic t-weight" id="weightCard">
-      <div class="topic-head"><span>⚖️ Вес и цель</span><span class="th-note" id="weightCardNote"></span></div>
-      <div id="goalPath"></div>
-      <canvas id="miniWeightChart"></canvas>
-      <div id="goalRows"></div>
-    </section>
-
-    <section class="topic t-days" id="daysCard">
-      <div class="topic-head"><span>📅 Дни с записями</span><span class="th-note" id="logDaysNote"></span></div>
-      <div id="logDays"></div>
-    </section>
-
     <div class="day-tools">
       <button class="btn-add" onclick="repeatPrevDay()" title="перенести записи прошлого дня">↻ повторить вчерашний день</button>
     </div>
@@ -522,6 +527,11 @@
       <div class="empty" id="chartEmpty" style="display:none">&gt; нет данных за этот период</div>
       <div class="chart-summary" id="chartSummary"></div>
     </div>
+    <section class="topic t-weight" id="goalCard">
+      <div class="topic-head"><span>🎯 Путь к цели</span></div>
+      <div id="goalPath"></div>
+      <div id="goalRows"></div>
+    </section>
     <div class="section-label"><span class="sl-text">журнал замеров</span></div>
     <div class="weight-log" id="weightLog"></div>
   </div>
@@ -975,20 +985,13 @@ function renderToday() {
   document.getElementById('goalDisplay').textContent = goal;
   const over = totalKcal > goal;
   document.getElementById('remainLabel').textContent = over ? 'перебор' : 'осталось';
-  document.getElementById('remainKcal').textContent = over ? '+' + (totalKcal-goal) : goal-totalKcal;
-  document.getElementById('kcalSub').classList.toggle('over', over);
-  document.getElementById('todayKcal').classList.toggle('over', over);
+  document.getElementById('remainKcal').textContent = over ? totalKcal-goal : goal-totalKcal;
   document.getElementById('todayProt').textContent = Math.round(totalProt);
   renderDateNav();
 
   const bar = document.getElementById('kcalBar');
   bar.style.width = pct+'%';
   bar.className = 'progress-bar'+(pct>=100?' over':'');
-
-  const lastW = lastWeight(), gp = goalPath();
-  document.getElementById('tileWeight').innerHTML = lastW ? `${lastW.kg} <small>кг</small>` : '—';
-  document.getElementById('tileWeightSub').textContent = !lastW ? 'записать'
-    : !gp ? humanDate(lastW.date) : gp.reached ? 'цель достигнута' : `до ${milestones(gp).next} — ещё ${milestones(gp).left} кг`;
 
   renderMealBar();
   renderFoodList(items, key);
@@ -1030,7 +1033,7 @@ function renderDateNav() {
   const back = document.getElementById('backToTodayBtn');
   if (back) back.style.display = selectedDate === todayKey() ? 'none' : 'inline-block';
   const card = document.getElementById('dayCardLabel');
-  if (card) card.textContent = '// калории · ' + humanDate(selectedDate);
+  if (card) card.textContent = '🔥 калории · ' + humanDate(selectedDate);
 }
 
 function setSelectedDate(key) {
@@ -1078,22 +1081,43 @@ function earliestDataKey() {
 
 const MAIN_WEIGHT_DAYS = 30;
 
-// Нижние графики главной: калории по дням недели и линия веса
+// Что раскрыто на главной. Это вид экрана, а не данные, поэтому живёт на устройстве и не синхронизируется.
+let folds = { kcal:true, weight:true, days:false };
+try { folds = Object.assign(folds, JSON.parse(localStorage.getItem('kaloriya_folds') || '{}')); } catch(e) {}
+function applyFolds() {
+  document.querySelectorAll('[data-fold]').forEach(el => {
+    const open = !!folds[el.dataset.fold];
+    el.classList.toggle('open', open);
+    el.querySelector('.fold-head').setAttribute('aria-expanded', open);
+  });
+}
+function toggleFold(name) {
+  folds[name] = !folds[name];
+  try { localStorage.setItem('kaloriya_folds', JSON.stringify(folds)); } catch(e) {}
+  applyFolds();
+  renderMiniBars();          // у скрытого графика не было ширины — рисуем после раскрытия
+}
+document.querySelectorAll('.fold-head').forEach(h => {
+  const name = h.parentElement.dataset.fold;
+  h.addEventListener('click', () => toggleFold(name));
+  h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(name); } });
+});
+applyFolds();
+
+// Графики в плашках: калории по дням недели и линия веса
 function renderMiniBars() {
   renderWeekBars();
   const canvas = document.getElementById('miniWeightChart');
   const series = buildDaySeries(shiftKey(todayKey(), -(MAIN_WEIGHT_DAYS-1)), todayKey());
   const n = series.filter(d => d.kg != null).length;
   canvas.style.display = n >= 2 ? 'block' : 'none';      // одинокая точка на пустом поле ничего не говорит
-  if (n >= 2) drawCombinedChart(canvas, series, { compact:true, mode:'weight', height:96 });
-  document.getElementById('weightCardNote').textContent = n >= 2 ? `${MAIN_WEIGHT_DAYS} дней` : '';
+  if (n >= 2) drawCombinedChart(canvas, series, { compact:true, mode:'weight', height:72 });
 }
 
 function renderWeekBars() {
   const goal = state.goals.kcal || 2000;
   const days = buildDaySeries(shiftKey(todayKey(), -6), todayKey());
   const max = Math.max(goal * 1.15, ...days.map(d => d.kcal));
-  document.getElementById('weekGoalNote').textContent = `норма ${goal}`;
   document.getElementById('weekBars').innerHTML = days.map(d => {
     const [y,m,dd] = d.date.split('-').map(Number);
     const name = ['вс','пн','вт','ср','чт','пт','сб'][new Date(y, m-1, dd).getDay()];
@@ -1122,15 +1146,11 @@ function weekStats(endKey) {
 function renderWeekSummary() {
   const el = document.getElementById('weekSummary');
   if (!el) return;
-  const end = shiftKey(todayKey(), -1);
+  const end = shiftKey(todayKey(), -1);      // сегодня не считаем: день ещё не закончен
   const cur = weekStats(end), prev = weekStats(shiftKey(end, -7));
   if (!cur) { el.innerHTML = ''; return; }
-  const row = (name, val, note) => `<div class="week-row"><span class="wk-name">${name}</span><span>${val}</span><span class="wk-note">${note}</span></div>`;
-  const d = cur.kcal - (state.goals.kcal || 2000);
-  const vsGoal = Math.abs(d) <= 50 ? 'в норме' : d < 0 ? `ниже нормы на ${-d}` : `<span class="bad">перебор +${d}</span>`;
-  el.innerHTML = row('В среднем', `<b>${cur.kcal}</b> в день`, vsGoal)
-    + row('Белок', `<b>${cur.prot}</b> г в день`, prev ? `неделей раньше ${prev.prot} г` : '')
-    + `<div class="topic-hint" style="margin:0">Без сегодняшнего дня${cur.days < 7 ? `, записано ${cur.days} из 7` : ''}.</div>`;
+  el.innerHTML = `В среднем ${cur.kcal} в день. Белок ${cur.prot} г${prev ? ` (было ${prev.prot})` : ''}.`
+    + (cur.days < 7 ? ` Записано ${cur.days} из 7 дней.` : '');
 }
 
 // ───────────────────────── ПУТЬ К ЦЕЛИ И ПРОГНОЗ ─────────────────────────
@@ -1264,7 +1284,39 @@ function trendAt(tr, date) {
   return (p.date === date || !q) ? p.kg : q.kg + (p.kg - q.kg) * daysBetween(q.date, date) / daysBetween(q.date, p.date);
 }
 
+// Когда будет ближайший рубеж: по настоящему темпу, а пока замеров мало — по плану калорий
+function stoneEta(p, ms, f) {
+  if (f.eta) return shiftKey(todayKey(), Math.max(1, Math.round(ms.left / (weightPace() * p.dir))));
+  return f.pace === null ? planEta(p.cur, Object.assign({}, state.goals, { weight: ms.next }), todayKey()) : null;
+}
+
+// Плашка веса на главной: шапка — вес и ближайший рубеж, внутри — рубежи, график и одна строка прогноза
+function renderWeightCard() {
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  const last = lastWeight(), p = goalPath();
+  set('weightCardLabel', '⚖️ вес' + (last ? ' · ' + humanDate(last.date) : ''));
+  set('weightNow', last ? last.kg : '—');
+  const dw = weightTrendChange(7);
+  set('weightCardSide', dw === null ? '' : `за неделю <b>${dw > 0 ? '+' : dw < 0 ? '−' : ''}${Math.abs(dw)}</b>`);
+  document.getElementById('weightBarWrap').style.display = p ? 'block' : 'none';
+  if (!p) {
+    set('weightSub', ''); set('stones', '');
+    set('weightHint', !last ? 'Запишите первый вес — отсюда начнётся график.' : 'Укажите целевой вес в Настройках — покажу рубежи и прогноз.');
+    return;
+  }
+  const ms = milestones(p);
+  document.getElementById('weightBar').style.width = (p.reached ? 100 : ms.pct) + '%';
+  set('stones', ms.stones.length < 2 ? '' : ms.stones.map((x, k) =>
+    `<span class="stone${x.done ? ' done' : k === ms.i ? ' now' : ''}">${x.done ? '✓' : ''}${x.kg}</span>`).join(''));
+  if (p.reached) { set('weightSub', 'цель<br>достигнута'); set('weightHint', ''); return; }
+  set('weightSub', `до ${ms.next} кг<br>осталось ${ms.left}`);
+  const f = forecast(p), eta = stoneEta(p, ms, f);
+  set('weightHint', (eta ? `${ms.next} кг — примерно ${roughDate(eta)}${f.eta ? '' : `, если есть ${state.goals.kcal} в день`}. ` : '')
+    + (f.verdict ? `<span class="${f.cls}">${f.verdict}.</span>` : ''));
+}
+
 function renderGoalPath() {
+  renderWeightCard();
   const el = document.getElementById('goalPath');
   if (!el) return;
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
@@ -1278,25 +1330,15 @@ function renderGoalPath() {
       : `пройдено <b>${p.done}</b> из ${p.total} кг · осталось ${p.left}`;
     const ms = milestones(p);
     const bar = (pct) => `<div class="path-bar"><div class="path-fill" style="width:${pct}%"></div></div>`;
-    if (p.reached || ms.stones.length < 2) {
-      top = `<div class="path-box">
-        <div class="path-ends"><span>старт <b>${p.start}</b></span><span>цель <b>${p.goal}</b></span></div>
-        ${bar(p.reached ? 100 : p.pct)}<div class="path-text">${text}</div></div>`;
-    } else {
-      top = `<div class="path-box">
-        <div class="path-title">Рубеж ${ms.i+1} из ${ms.stones.length}: <b>${ms.next}</b> кг</div>
-        ${bar(ms.pct)}<div class="path-text">осталось <b>${ms.left}</b> кг</div>
-        <div class="stones">${ms.stones.map((x, k) => `<span class="stone${x.done ? ' done' : k === ms.i ? ' now' : ''}">${x.done ? '✓ ' : ''}${x.kg}</span>`).join('')}</div>
-        <div class="path-total">Вся цель: ${text}</div></div>`;
-    }
+    top = `<div class="path-box">
+      <div class="path-ends"><span>старт <b>${p.start}</b></span><span>цель <b>${p.goal}</b></span></div>
+      ${bar(p.reached ? 100 : p.pct)}<div class="path-text">${text}</div></div>`;
     if (!p.reached) {
       const f = forecast(p);
       const split = ms.stones.length > 1 && ms.next !== p.goal;
       if (split) {
-        // по настоящему темпу, а пока замеров мало — по плану калорий
-        const g = Object.assign({}, state.goals, { weight: ms.next });
-        const eta = f.eta ? shiftKey(todayKey(), Math.max(1, Math.round(ms.left / (weightPace() * p.dir)))) : f.pace === null ? planEta(p.cur, g, todayKey()) : null;
-        if (eta) html += row(`До ${ms.next} кг`, `<b>${roughDate(eta)}</b>`, f.eta ? 'в вашем темпе' : `если есть ${g.kcal} ккал в день`);
+        const eta = stoneEta(p, ms, f);
+        if (eta) html += row(`До ${ms.next} кг`, `<b>${roughDate(eta)}</b>`, f.eta ? 'в вашем темпе' : `если есть ${state.goals.kcal} ккал в день`);
       }
       if (f.eta) html += row(split ? `До ${p.goal} кг` : 'Прогноз', `<b>${roughDate(f.eta)}</b>`, `ваш темп ${signed(f.pace)} кг в неделю`);
       if (f.plan) html += row(split ? 'План на всю цель' : 'План', roughDate(f.plan.eta), `если есть ${f.plan.kcal} ккал в день`);
@@ -1332,9 +1374,7 @@ function renderLogDays() {
   const has = (k) => (state.entries[k] || []).length > 0;
   const first = Object.keys(state.entries).filter(has).sort()[0];
   const show = (n, total) => {
-    document.getElementById('tileDays').innerHTML = `${n} <small>из ${total}</small>`;
-    document.getElementById('tileDaysSub').textContent = has(todayKey()) ? 'сегодня записано' : 'сегодня пока пусто';
-    document.getElementById('logDaysNote').textContent = `${n} из ${total}`;
+    document.getElementById('logDaysNote').innerHTML = `<b>${n}</b> из ${total}`;
   };
   if (!first) { show(0, 30); el.innerHTML = '<div class="topic-hint" style="margin:0">Запишите первую еду — день отметится сам.</div>'; return; }
   const end = has(todayKey()) ? todayKey() : shiftKey(todayKey(), -1);   // сегодня ещё не пропуск
@@ -1342,7 +1382,7 @@ function renderLogDays() {
   for (let i = 29; i >= 0; i--) { const k = shiftKey(end, -i); if (k >= first) days.push(k); }
   const n = days.filter(has).length;
   show(n, days.length);
-  el.innerHTML = `<div class="topic-hint">Последние 30 дней. Зелёный — еда записана.${n < days.length ? ' Пустой можно нажать и дописать.' : ''}</div>
+  el.innerHTML = `<div class="topic-hint" style="margin-bottom:10px">Последние 30 дней. Зелёный — еда записана.${n < days.length ? ' Пустой можно нажать и дописать.' : ''}</div>
     <div class="log-days">${days.map(k => `<button class="log-day${has(k) ? ' on' : ''}" title="${humanDate(k)}" onclick="goToDay('${k}')">${+k.slice(8)}</button>`).join('')}</div>`;
 }
 
