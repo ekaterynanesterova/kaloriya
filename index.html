@@ -138,7 +138,7 @@
   /* главная: калории и вес двумя графиками друг под другом в одной плашке */
   .kcal-headline { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .kcal-headline .stat-sub { text-align:right; line-height:1.5; }
-  .t-kcal { --accent:var(--cyan); } .t-weight { --accent:var(--yellow); } .t-days { --accent:var(--green); }
+  .t-kcal { --accent:var(--cyan); } .t-weight { --accent:var(--yellow); } .t-days { --accent:var(--green); } .t-walk { --accent:#4CC9F0; }
 
   /* складные плашки: шапка видна всегда, подробности раскрываются нажатием */
   .fold { margin-top:10px; }
@@ -176,6 +176,26 @@
   .body-log { margin-top:12px; font-size:.74rem; color:var(--text-dim); }
   .body-log summary { cursor:pointer; padding:6px 0; }
   .body-log .weight-entry { gap:8px; }
+  .t-walk .progress-bar { background:#4CC9F0; box-shadow:0 0 8px rgba(76,201,240,.5); }
+  .t-walk .stat-number { text-shadow:0 0 20px rgba(76,201,240,.35); }
+  .walk-map { display:block; width:100%; height:auto; max-width:560px; margin:0 auto; }
+  .walk-map text { font-family:'Share Tech Mono',monospace; font-size:12px; fill:var(--text-dim); }
+  .walk-add { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:12px; }
+  .walk-add .inp { width:100%; min-width:0; font-size:16px; }
+  .walk-add .btn { grid-column:1 / -1; }
+  .city { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--border); font-size:.76rem; line-height:1.45; color:var(--text); }
+  .city svg { flex:none; width:46px; height:46px; }
+  .city b { display:block; font-weight:normal; font-size:.86rem; color:var(--accent); }
+  .city.off { color:var(--text-dim); } .city.off b { color:var(--text-dim); }
+  .city.big { margin-top:12px; padding:12px; border:1px solid var(--accent); }
+  .city.big svg { width:64px; height:64px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+  .chip-x { display:inline-flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--border); background:var(--bg2); color:var(--text); font-family:inherit; font-size:.76rem; cursor:pointer; }
+  .chip-x i { font-style:normal; color:var(--text-dim); }
+  .cook { border:1px solid var(--border); border-left:3px solid var(--cyan); background:var(--bg2); padding:12px; margin-top:10px; font-size:.76rem; line-height:1.5; }
+  .cook-name { font-size:.92rem; color:var(--text-bright); }
+  .cook-num { margin:4px 0; color:var(--text-dim); } .cook-num b { font-family:'Orbitron',monospace; color:var(--cyan); }
+  .cook details { margin:6px 0; color:var(--text-dim); } .cook summary { cursor:pointer; color:var(--text); padding:4px 0; } .cook ol { padding-left:20px; }
   .fold-link { padding:8px 0 0; border:none; background:none; color:var(--accent); font-family:inherit; font-size:.74rem; cursor:pointer; }
 
   /* карточка с подробностями */
@@ -476,10 +496,32 @@
         <div class="progress-wrap" id="weightBarWrap"><div class="progress-bar" id="weightBar" style="width:0%"></div></div>
       </div>
       <div class="fold-body">
+        <div class="jump-note"></div>
         <div id="road"></div>
         <div class="topic-hint" id="weightHint"></div>
         <div class="facts" id="weightFacts"></div>
         <button class="fold-link" onclick="openTab('weight')">записать вес и подробности →</button>
+      </div>
+    </div>
+
+    <div class="stat-card fold t-walk" data-fold="walk" id="walkCard">
+      <div class="fold-head" role="button" tabindex="0">
+        <div class="fold-top"><span class="ft-name">👟 Дортмунд → Киев</span><span class="ft-side" id="walkSide"></span></div>
+        <div class="kcal-headline">
+          <div><span class="stat-number" id="walkKm">0</span><span class="stat-unit">км</span></div>
+          <div class="stat-sub" id="walkSub"></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="walkBar" style="width:0%"></div></div>
+      </div>
+      <div class="fold-body">
+        <div id="walkMap"></div>
+        <div class="walk-add">
+          <input class="inp" id="walkSteps" type="text" inputmode="numeric" autocomplete="off" placeholder="шагов за день" aria-label="шагов за день" onkeydown="if(event.key==='Enter')addStepsForm()">
+          <input class="inp" id="walkDate" type="date" aria-label="за какой день">
+          <button class="btn" onclick="addStepsForm()">ЗАПИСАТЬ ШАГИ</button>
+        </div>
+        <div class="topic-hint" style="margin-top:8px">Всего за день. Можно и голосом в поле еды: «прошла 6 тысяч шагов».</div>
+        <div id="walkCities"></div>
       </div>
     </div>
 
@@ -503,8 +545,9 @@
         <button class="icon-btn" id="voiceBtn" title="Надиктовать" onclick="startVoice()">🎤</button>
       </div>
       <button class="btn primary" id="eatBtn" onclick="analyzeTyped()" disabled>ДОБАВИТЬ</button>
-      <div class="eat-hint" id="eatHint">Например: «морковка и два яйца». Количество можно не указывать.</div>
+      <div class="eat-hint" id="eatHint">Например: «морковка и два яйца». Можно и шаги: «прошла 6 тысяч шагов».</div>
       <div class="eat-manual"><span class="manual-link" onclick="openManual()">ввести КБЖУ вручную</span></div>
+      <button class="btn-add" onclick="openFridge()">🧊 что приготовить из того, что есть?</button>
     </div>
 
     <div class="section-label">
@@ -540,6 +583,7 @@
       <div class="empty" id="chartEmpty" style="display:none">&gt; нет данных за этот период</div>
       <div class="chart-summary" id="chartSummary"></div>
     </div>
+    <div class="jump-note"></div>
     <section class="topic t-weight" id="goalCard">
       <div class="topic-head"><span>🎯 Путь к цели</span></div>
       <div id="goalPath"></div>
@@ -681,6 +725,22 @@
       <div><label>Углев г</label><input class="inp" id="manCarb" type="number" min="0"></div>
     </div>
     <button class="btn primary" onclick="applyManual()">ДОБАВИТЬ В ДНЕВНИК</button>
+  </div>
+</div>
+
+<!-- ЧТО ПРИГОТОВИТЬ ИЗ ТОГО, ЧТО ЕСТЬ -->
+<div class="overlay" id="fridgeOverlay">
+  <div class="overlay-box" style="max-width:560px">
+    <div class="overlay-title"><span>// ЧТО ПРИГОТОВИТЬ</span><span class="overlay-close" onclick="closeFridge()">✕ закрыть</span></div>
+    <button class="btn" style="width:100%" onclick="pickFridgePhotos()">📷 СФОТОГРАФИРОВАТЬ ПОЛКИ</button>
+    <input type="file" id="fridgeInput" accept="image/*" multiple style="display:none">
+    <div class="input-row" style="margin-top:10px">
+      <input class="inp" id="fridgeText" placeholder="или впишите: яйца, рис, курица" style="min-width:150px;font-size:16px" onkeydown="if(event.key==='Enter')addFridgeText()">
+      <button class="icon-btn" id="fridgeVoiceBtn" title="Надиктовать продукты" onclick="fridgeVoice()">🎤</button>
+      <button class="btn small" onclick="addFridgeText()">+</button>
+    </div>
+    <div class="voice-slot" id="fridgeVoiceSlot" style="display:none"></div>
+    <div id="fridgeView"></div>
   </div>
 </div>
 
@@ -1031,6 +1091,7 @@ function renderToday() {
   renderGoalPath();
   renderWeekSummary();
   renderLogDays();
+  renderWalk();
 }
 
 function renderFoodList(items, dayKey) {
@@ -1109,7 +1170,7 @@ function earliestDataKey() {
 }
 
 // Что раскрыто на главной. Это вид экрана, а не данные, поэтому живёт на устройстве и не синхронизируется.
-let folds = { kcal:true, weight:true, days:false };
+let folds = { kcal:true, weight:true, walk:false, days:false };
 try { folds = Object.assign(folds, JSON.parse(localStorage.getItem('kaloriya_folds') || '{}')); } catch(e) {}
 function applyFolds() {
   document.querySelectorAll('[data-fold]').forEach(el => {
@@ -1379,6 +1440,8 @@ function roadSvg(p, ms, eta) {
 function renderWeightCard() {
   const set = (id, html) => { document.getElementById(id).innerHTML = html; };
   const last = lastWeight(), p = goalPath();
+  const jump = jumpNote();
+  document.querySelectorAll('.jump-note').forEach(el => { el.innerHTML = jump; });
   set('weightCardLabel', '⚖️ вес' + (last ? ' · ' + humanDate(last.date) : ''));
   set('weightNow', last ? last.kg : '—');
   const dw = weightTrendChange(7);
@@ -2133,13 +2196,20 @@ function onEatInput() {
     hint.textContent = `Знакомый продукт: обычно ${p.lastAmount} ${UNIT_LABEL[p.unit]||''} · ${Math.round((p.per1.kcal||0)*p.lastAmount)} ккал — спрошу количество.`;
   } else {
     btn.textContent = txt ? 'РАЗОБРАТЬ И ДОБАВИТЬ' : 'ДОБАВИТЬ';
-    hint.textContent = 'Например: «морковка и два яйца». Количество можно не указывать.';
+    hint.textContent = 'Например: «морковка и два яйца». Можно и шаги: «прошла 6 тысяч шагов».';
   }
 }
 
 async function analyzeTyped() {
-  const txt = document.getElementById('foodName').value.trim();
+  let txt = document.getElementById('foodName').value.trim();
   if (!txt) return;
+  const rest = takeSteps(txt);
+  if (rest !== null) {           // это про шаги; если рядом названа еда — разбираем её как обычно
+    document.getElementById('foodName').value = '';
+    onEatInput();
+    if (!rest) return;
+    txt = rest;
+  }
   const p = state.products[normKey(txt)];
   if (p) {                       // точное совпадение — открываем выбор количества, без обращения к AI
     document.getElementById('foodName').value = '';
@@ -2693,6 +2763,8 @@ function buildFoodParts(text, photos) {
 
 function startVoice() {
   listenVoice('voiceBtn', async (text, photos) => {
+    const rest = takeSteps(text);
+    if (rest !== null) { if (!rest && !photos.length) return; text = rest; }
     const note = text ? 'Распознал: «' + text + '»' : 'Разбираю фото';
     toast(note + (photos.length ? ` + фото: ${photos.length}` : '') + ' — анализирую…');
     await recognizeFood(buildFoodParts(text, photos));
@@ -2811,8 +2883,8 @@ function daysBetween(a, b) {
   const t = (k) => { const [y,m,d] = k.split('-').map(Number); return Date.UTC(y, m-1, d); };
   return Math.round((t(b) - t(a)) / 86400000);
 }
-function weightTrend() {
-  const ws = state.weights || [];
+function weightTrend(list) {
+  const ws = list || state.weights || [];
   return ws.map((w, i) => {
     const near = [];
     const add = (p) => { const x = daysBetween(w.date, p.date); if (Math.abs(x) > 4*TREND_DAYS) return false;
@@ -2991,11 +3063,13 @@ function toggleBodyForm(open) {
   });
 }
 
-function saveBody(row) {
-  state.goals.body = mergeBody((state.goals.body || []).filter(b => b.date !== row.date), [row]);
+const DATED = ['body', 'steps'];   // списки внутри целей: по одной строке на дату, сливаются между устройствами
+function saveDated(key, row) {
+  state.goals[key] = mergeBody((state.goals[key] || []).filter(b => b.date !== row.date), [row]);
   state.profileMt = Date.now();
-  save(); renderBody(); renderWeightCard();
+  save();
 }
+function saveBody(row) { saveDated('body', row); renderBody(); renderWeightCard(); }
 function addBody() {
   if (cloudLoading) { toast('Секунду, загружаю данные…'); return; }   // иначе пустые цели нового устройства затёрли бы облачные
   const date = document.getElementById('bodyDate').value || todayKey();
@@ -3016,6 +3090,274 @@ function addBody() {
 function removeBody(date) {
   if (cloudLoading) { toast('Секунду, загружаю данные…'); return; }
   saveBody({ date, del: true, mt: Date.now() });
+}
+
+// ───────────────────────── ПУТЬ ПЕШКОМ: ДОРТМУНД → КИЕВ ─────────────────────────
+// Километры от старта — пешие маршруты OpenStreetMap между центрами городов. Шаги лежат в state.goals.steps, как и мерки.
+const CITIES = [
+  { n:'Дортмунд', g:'Дортмунда', km:0, x:7.4653, y:51.5136, t:'Старт. Над городом видна огромная буква U на старой пивоварне.', i:'M14 44V22h20v22M18 22v-6h12v6M8 44h32M20 3v5a4 4 0 0 0 8 0V3M20 28v4M28 28v4M20 36v4M28 36v4' },
+  { n:'Зост', g:'Зоста', km:49, x:8.1069, y:51.5711, t:'Город церквей из зелёного камня. По преданию, отсюда родом чёрный хлеб пумперникель.', i:'M10 44V28h14v16M24 44V20h12v24M24 20L30 4l6 16M6 44h36M30 26v6M17 34v4' },
+  { n:'Падерборн', g:'Падерборна', km:105, x:8.7544, y:51.7189, t:'Здесь течёт Падер, одна из самых коротких рек Германии: около четырёх километров.', i:'M6 32q6-6 12 0t12 0 12 0M6 41q6-6 12 0t12 0 12 0M24 4c-6 8-7 11-7 13a7 7 0 0 0 14 0c0-2-1-5-7-13' },
+  { n:'Кассель', g:'Касселя', km:186, x:9.4797, y:51.3127, t:'Здесь братья Гримм собирали свои сказки.', i:'M24 14c-6-5-12-5-18-3v27c6-2 12-2 18 3 6-5 12-5 18-3V11c-6-2-12-2-18 3zM24 14v27' },
+  { n:'Лейпциг', g:'Лейпцига', km:426, x:12.3731, y:51.3397, t:'Город Баха. А в кондитерских ждёт «лейпцигский жаворонок» с марципаном.', i:'M18 36V10l20-4v26M18 36a5 5 0 1 1-10 0 5 5 0 0 1 10 0M38 32a5 5 0 1 1-10 0 5 5 0 0 1 10 0' },
+  { n:'Дрезден', g:'Дрездена', km:542, x:13.7373, y:51.0504, t:'Купол Фрауэнкирхе и родина рождественского штоллена.', i:'M10 44V30h28v14M12 30c0-10 5-16 12-16s12 6 12 16M24 14V5M21 8h6M6 44h36M20 44v-8h8v8' },
+  { n:'Гёрлиц', g:'Гёрлица', km:644, x:14.9885, y:51.1528, t:'Последний город Германии. Перейти мост, и вы в Польше.', i:'M4 22h40M8 22v18M40 22v18M24 22v18M8 34c3-9 13-9 16 0 3-9 13-9 16 0M4 44h40' },
+  { n:'Вроцлав', g:'Вроцлава', km:805, x:17.0385, y:51.1079, t:'По улицам спрятаны сотни маленьких бронзовых гномов.', i:'M12 24L26 3l10 21zM15 24c-2 11 2 20 9 20s11-9 9-20M20 29v1M28 29v1M21 35q3 2 6 0' },
+  { n:'Краков', g:'Кракова', km:1078, x:19.945, y:50.0647, t:'На каждом углу продают обважанки, кольца из теста с маком.', i:'M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0M32 24a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 18l2 1M18 11l1 2M30 11l-1 2M36 18l-2 1M36 31l-2-1M29 37l-1-2M18 37l1-2M12 30l2-1' },
+  { n:'Граница', g:'границы с Украиной', km:1335, x:22.93, y:49.804, t:'Позади Польша, впереди Украина. Осталась последняя треть пути.', i:'M12 45V5h28v22H12M12 16h28' },
+  { n:'Львов', g:'Львова', km:1464, x:24.0297, y:49.8397, t:'Город кофе. И львовский сырник в шоколаде обязательно.', i:'M10 18h24v12a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10zM34 21h4a5 5 0 0 1 0 10h-4M17 5q3 3 0 7M26 5q3 3 0 7M6 45h32' },
+  { n:'Ровно', g:'Ровно', km:1687, x:26.2516, y:50.6199, t:'Рядом, в Клевани, Тоннель любви: рельсы внутри зелёной арки.', i:'M6 44V24a18 18 0 0 1 36 0v20M13 44V25a11 11 0 0 1 22 0v19M19 44l4-16M29 44l-4-16M21 36h6M20 41h8' },
+  { n:'Житомир', g:'Житомира', km:1896, x:28.6587, y:50.2547, t:'Родина Сергея Королёва. Здесь музей космонавтики с настоящими ракетами.', i:'M24 3c6 5 8 12 8 18v12H16V21c0-6 2-13 8-18zM16 26l-7 8v5l7-4M32 26l7 8v5l-7-4M20 38l4 7 4-7M27 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0' },
+  { n:'Киев', g:'Киева', km:2059, x:30.5234, y:50.4501, t:'Дошли! Золотые купола, каштаны и киевский торт.', i:'M8 45V30h32v15M24 30c-9-5-7-11 0-18 7 7 9 13 0 18M24 12V4M21 7h6M12 30c-5-3-4-7 0-11 4 4 5 8 0 11M36 30c-5-3-4-7 0-11 4 4 5 8 0 11M20 45v-7h8v7' }];
+const WALK_TOTAL = CITIES[CITIES.length-1].km;
+const cityIcon = (c, color) => `<svg viewBox="0 0 48 48" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${c.i}"/></svg>`;
+const groupNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
+const kmText = (v) => v >= 100 ? groupNum(v) : String(Math.round(v*10)/10);
+
+function stepList() { return (state.goals.steps || []).filter(x => !x.del).sort((a, b) => a.date.localeCompare(b.date)); }
+// длина шага — примерно 0,414 роста
+function stepsToKm(n) { return Math.round(n * (state.goals.height || 170) * 0.00414) / 1000; }
+function walkState() {
+  const km = stepList().reduce((sum, x) => sum + (x.km || 0), 0);
+  let i = CITIES.findIndex(c => c.km > km + 1e-9);
+  const done = i < 0;
+  if (done) i = CITIES.length - 1;
+  return { km, done, i, next: CITIES[i], prev: CITIES[i-1], left: Math.max(0, CITIES[i].km - km) };
+}
+
+function walkMapSvg(w) {
+  const X = (c) => 16 + (c.x - 7.4653) * 12.9, Y = (c) => 34 + (51.72 - c.y) * 38;
+  const f = w.done ? 1 : (w.km - w.prev.km) / (w.next.km - w.prev.km);
+  const me = { x: X(w.prev) + (X(w.next) - X(w.prev))*f, y: Y(w.prev) + (Y(w.next) - Y(w.prev))*f };
+  const pts = CITIES.map(c => `${X(c).toFixed(1)} ${Y(c).toFixed(1)}`);
+  const passed = CITIES.slice(0, w.i).map((c, k) => pts[k]).concat(`${me.x.toFixed(1)} ${me.y.toFixed(1)}`);
+  const line = (list, color, sw) => `<polyline points="${list.join(' ')}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const border = (c, name, x) => (c ? `<path d="M${X(c).toFixed(1)} 14V138" stroke="#2A3950" stroke-dasharray="3 5"/>` : '') + `<text x="${x}" y="150" text-anchor="middle" style="font-size:11px">${name}</text>`;
+  // подписи: следующий город важнее остальных, соседние не должны налезать
+  const used = [];
+  const label = (c, color) => {
+    const wide = c.n.length * 6.6, x = Math.max(wide/2 + 2, Math.min(328 - wide/2, X(c))), y = Y(c) + (c.y > 50.9 && c.n !== 'Дрезден' ? -11 : 21);
+    if (used.some(u => Math.abs(u.x - x) < (u.w + wide)/2 + 5 && Math.abs(u.y - y) < 14)) return '';
+    used.push({ x, y, w: wide });
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="fill:${color}">${c.n}</text>`;
+  };
+  const by = (name) => CITIES.find(c => c.n === name);
+  const names = label(w.next, '#FFD24A') + ['Киев','Дортмунд','Львов','Краков','Дрезден','Вроцлав'].filter(n => n !== w.next.n).map(n => label(by(n), n === 'Киев' ? '#00FF88' : '#A8BBCD')).join('');
+  const dots = CITIES.map((c, k) => {
+    const open = c.km <= w.km + 1e-9, now = c === w.next && !w.done;
+    return `<circle cx="${X(c).toFixed(1)}" cy="${Y(c).toFixed(1)}" r="${now ? 5 : 3.5}" fill="${open ? '#4CC9F0' : '#0A0F1C'}" stroke="${now ? '#FFD24A' : open ? '#4CC9F0' : k === CITIES.length-1 ? '#00FF88' : '#4A5F80'}" stroke-width="2"/>`;
+  }).join('');
+  return `<svg class="walk-map" viewBox="0 0 330 156" role="img" aria-label="Пройдено ${kmText(w.km)} км из ${groupNum(WALK_TOTAL)}">`
+    + border(null, 'Германия', 62) + border(by('Гёрлиц'), 'Польша', 164) + border(by('Граница'), 'Украина', 272)
+    + line(pts, '#1F2C40', 6) + (w.km > 0 ? line(passed, '#4CC9F0', 6) : '') + dots
+    + `<circle cx="${me.x.toFixed(1)}" cy="${me.y.toFixed(1)}" r="6.5" fill="#4CC9F0" stroke="#F7FCFF" stroke-width="2.5"/>` + names + '</svg>';
+}
+
+function renderWalk() {
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  const w = walkState(), list = stepList(), today = list.find(x => x.date === todayKey());
+  set('walkKm', kmText(w.km));
+  set('walkSide', today ? `сегодня <b>${today.n ? groupNum(today.n) : kmText(today.km)}</b> ${today.n ? plural(today.n, 'шаг', 'шага', 'шагов') : 'км'}` : '');
+  set('walkSub', w.done ? 'дошли<br>до Киева!' : `до ${w.next.g}<br>${kmText(w.left)} км`);
+  document.getElementById('walkBar').style.width = (w.done ? 100 : Math.round((w.km - w.prev.km) / (w.next.km - w.prev.km) * 100)) + '%';
+  set('walkMap', walkMapSvg(w));
+  const dateEl = document.getElementById('walkDate');
+  if (!dateEl.value) dateEl.value = todayKey();
+
+  const at = w.done ? CITIES[CITIES.length-1] : w.prev;
+  const box = document.getElementById('walkCities'), open = [...box.querySelectorAll('details')].map(d => d.open);
+  const rows = CITIES.map(c => {
+    const got = c.km <= w.km + 1e-9;
+    return `<div class="city${got ? '' : ' off'}">${cityIcon(c, got ? '#4CC9F0' : '#3A4B66')}<div><b>${c.n}</b>${got ? c.t : `ещё ${kmText(c.km - w.km)} км`}</div></div>`;
+  }).join('');
+  const log = [...list].reverse().slice(0, 60).map(x => `<div class="weight-entry"><span>${x.date}</span><span>${x.n ? groupNum(x.n) + ' · ' : ''}${x.km.toFixed(1)} км</span><button class="food-del" aria-label="удалить шаги" onclick="removeSteps('${x.date}')">✕</button></div>`).join('');
+  box.innerHTML = `<div class="city big">${cityIcon(at, '#4CC9F0')}<div><b>${w.done ? '' : w.km ? 'Последний город: ' : ''}${at.n}</b>${at.t}</div></div>`
+    + `<details class="body-log"${open[0] ? ' open' : ''}><summary>города: ${CITIES.filter(c => c.km <= w.km + 1e-9).length} из ${CITIES.length}</summary>${rows}</details>`
+    + (log ? `<details class="body-log" style="margin-top:0"${open[1] ? ' open' : ''}><summary>мои шаги по дням</summary>${log}</details>` : '');
+}
+
+// Число за день — это итог, поэтому повторная запись заменяет прежнюю, а не прибавляется
+function saveSteps(date, n, km) {
+  if (cloudLoading) { toast('Секунду, загружаю данные…'); return false; }
+  const before = walkState();
+  saveDated('steps', { date, n: n || null, km: n ? stepsToKm(n) : km, mt: Date.now() });
+  renderWalk();
+  const w = walkState();
+  const what = n ? `${groupNum(n)} ${plural(n, 'шаг', 'шага', 'шагов')}` : `${kmText(km)} км`;
+  const reached = CITIES.filter(c => c.km > before.km + 1e-9 && c.km <= w.km + 1e-9).pop();
+  toast(reached ? (reached.n === 'Граница' ? 'Вы перешли границу Украины!' : `Вы дошли! ${reached.n}`)
+                : `${humanDate(date)}: ${what}. До ${w.next.g} ${kmText(w.left)} км`);
+  return true;
+}
+function addStepsForm() {
+  const inp = document.getElementById('walkSteps'), date = document.getElementById('walkDate').value || todayKey();
+  const n = parseInt(inp.value.replace(/\D/g, ''), 10) || 0;
+  if (!n || n > 100000) { toast('Впишите, сколько шагов за день'); return; }
+  if (date > todayKey()) { toast('Эта дата ещё не наступила'); return; }
+  if (saveSteps(date, n)) inp.value = '';
+}
+function removeSteps(date) {
+  if (cloudLoading) { toast('Секунду, загружаю данные…'); return; }
+  saveDated('steps', { date, del: true, mt: Date.now() });
+  renderWalk();
+}
+
+// «сегодня прошла 6 тысяч шагов», «вчера 4 км пешком». null — это не про шаги; иначе остаток текста (вдруг там ещё и еда)
+const NUM_WORDS = { 'полторы':1.5, 'одну':1, 'одна':1, 'тысячу':null, 'две':2, 'три':3, 'четыре':4, 'пять':5, 'шесть':6, 'семь':7, 'восемь':8, 'девять':9, 'десять':10,
+  'одиннадцать':11, 'двенадцать':12, 'тринадцать':13, 'четырнадцать':14, 'пятнадцать':15, 'шестнадцать':16, 'семнадцать':17, 'восемнадцать':18, 'девятнадцать':19, 'двадцать':20 };
+function takeSteps(text) {
+  let t = ' ' + String(text || '').toLowerCase().replace(/ё/g, 'е') + ' ';
+  if (!/шаг|км|километр/.test(t)) return null;
+  t = t.replace(/[а-я]+/g, w => NUM_WORDS[w] ? String(NUM_WORDS[w]) : w).replace(/(\d+) с половиной/g, '$1.5').replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, '$1');
+  const num = (v) => parseFloat(v.replace(',', '.'));
+  let n = 0, km = 0, hit = '';
+  let m = t.match(/(?:(\d+(?:[.,]\d+)?)\s*)?(тысяч[а-я]*|тыс\.?|к(?=\s))\s*(\d{1,3})?\s*шаг[а-я]*/);
+  if (m) { n = Math.round((m[1] ? num(m[1]) : 1) * 1000) + (m[3] ? +m[3] : 0); hit = m[0]; }
+  else if ((m = t.match(/(\d+)\s*шаг[а-я]*/))) { n = +m[1]; hit = m[0]; }
+  else if (/прош|ходил|гулял|пешком|нагуля/.test(t) && (m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:км|километр[а-я]*)/))) { km = num(m[1]); hit = m[0]; }
+  if (!hit) return null;
+  if (n > 100000 || km > 80 || (!n && !km)) { toast('Не понял, сколько шагов. Напишите число'); return ''; }
+  const back = /позавчера/.test(t) ? 2 : /вчера/.test(t) ? 1 : 0;
+  saveSteps(back ? shiftKey(todayKey(), -back) : selectedDate, n, km);
+  const rest = t.replace(hit, ' ').replace(/[.,!]/g, ' , ').split(/\s+/).filter(w => w && !/^(,|сегодня|вчера|позавчера|я|и|а|еще|всего|за|день|прош[а-я]*|сделал[а-я]*|ходил[а-я]*|гулял[а-я]*|нагулял[а-я]*|пешком|примерно|около|где-то|почти|было|у|меня|на|часах|браслет[а-я]*|запиши)$/.test(w));
+  return rest.length ? t.replace(hit, ' ').replace(/\s+/g, ' ').trim() : '';
+}
+
+// ───────────────────────── ПОЧЕМУ ВЕС СКАКНУЛ ─────────────────────────
+const SALTY = /(^|[^а-я])(суши|ролл|соев|чипс|колбас|сосис|сардельк|ветчин|бекон|салями|сельд|селедк|солен|малосол|пицц|бургер|гамбургер|чизбургер|рамен|мисо|сухарик|крекер|оливк|маслин|фета|брынз|кимчи|копчен|вобл|икра|квашен|анчоус|фри|шаурм|донер|кебаб|наггетс|попкорн|доширак|хамон|паштет)/;
+function jumpNote() {
+  const last = lastWeight(), ws = state.weights;
+  if (!last || daysBetween(last.date, todayKey()) > 1) return '';
+  const prev = weightTrend(ws.slice(0, -1)).filter(p => daysBetween(p.date, last.date) <= 28);
+  if (prev.length < 3 || daysBetween(prev[prev.length-1].date, last.date) > 7) return '';   // не с чем сравнивать
+  const base = prev[prev.length-1].kg, jump = +(last.kg - base).toFixed(1);
+  if (jump < Math.max(0.8, last.kg * 0.006)) return '';
+  const box = (title, text) => `<div class="body-note" style="margin:0 0 14px"><b>${title}</b>${text}</div>`;
+  const title = `Почему +${jump} кг?`;
+
+  // вес растёт давно — на воду не списываем
+  const was = trendAt(prev, shiftKey(prev[prev.length-1].date, -14));
+  if (was !== null && base - was >= 0.5)
+    return box(title, `Вес понемногу растёт уже две недели: +${+(base - was).toFixed(1)} кг по тренду. На одну только воду это не похоже.`);
+
+  const sumDay = (k, f) => (state.entries[k] || []).reduce((s, e) => s + f(e), 0);
+  const grams = (e) => (e.unit === 'g' || e.unit === 'ml') ? (e.amount || 0) : 0;
+  const day = shiftKey(last.date, -1), food = state.entries[day] || [];
+  const usual = (f) => {
+    const v = []; for (let i = 2; i <= 21; i++) { const k = shiftKey(last.date, -i); if ((state.entries[k] || []).length) v.push(sumDay(k, f)); }
+    return v.length >= 5 ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const why = [];
+  const salty = [...new Set(food.filter(e => SALTY.test(e.name.toLowerCase().replace(/ё/g, 'е'))).map(e => e.name.toLowerCase()))].slice(0, 3);
+  if (salty.length) why.push(`накануне было солёное (${escAttr(salty.join(', '))}), а соль задерживает воду`);
+  const uc = usual(e => e.carb || 0), c = sumDay(day, e => e.carb || 0);
+  if (uc && c > uc*1.3 && c - uc > 50) why.push('углеводов было больше обычного, они тоже держат воду');
+  const ug = usual(grams), g = sumDay(day, grams);
+  if (!why.length && ug && g > ug*1.4 && g - ug > 500) why.push('еды и питья по весу было больше обычного, часть ещё внутри');
+  let text = why.length ? `Похоже на воду: ${why.join('; ')}. Обычно уходит за 2–3 дня.`
+    : `${food.length ? 'По вчерашней еде причины не видно.' : 'Накануне нет записей о еде, поэтому причину не вижу.'} Так бывает от ${state.goals.gender === 'm' ? '' : 'цикла, '}недосыпа, тренировки или жары.`;
+  if (was !== null) { const d = +(base - was).toFixed(1); text += d <= -0.3 ? ` Тренд за две недели всё равно идёт вниз: −${-d} кг.` : ' Тренд при этом почти не изменился.'; }
+  if (jump >= 2.5) text += ' Если вес быстро прибавляется несколько дней подряд или отекают ноги, лучше показаться врачу.';
+  return box(title, text);
+}
+
+// ───────────────────────── ЧТО ПРИГОТОВИТЬ ИЗ ТОГО, ЧТО ЕСТЬ ─────────────────────────
+let fridge = { items: [], dishes: [], seen: [] };
+function openFridge() {
+  if (!state.settings.geminiKey) { toast('Добавьте Gemini-ключ в Настройках'); return; }
+  renderFridge();
+  document.getElementById('fridgeOverlay').classList.add('show');
+}
+function closeFridge() {
+  if (voice.active) cancelVoice();
+  document.getElementById('fridgeOverlay').classList.remove('show');
+}
+function pickFridgePhotos() { if (!aiBusy) document.getElementById('fridgeInput').click(); }
+document.getElementById('fridgeInput').addEventListener('change', async (e) => {
+  let files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  if (files.length > MAX_PHOTOS) { toast(`Беру первые ${MAX_PHOTOS} фото`); files = files.slice(0, MAX_PHOTOS); }
+  try {
+    const photos = [];
+    for (const f of files) photos.push(await fileToScaledImage(f, 1280, 0.85));
+    await readFridge('', photos);
+  } catch(err) { toast('Ошибка: ' + err.message); }
+});
+function fridgeVoice() {
+  listenVoice('fridgeVoiceBtn', (text, photos) => readFridge(text, photos), { slot:'fridgeVoiceSlot', title:'// НАЗОВИТЕ ПРОДУКТЫ', doneLabel:'ГОТОВО' });
+}
+function addFridgeItems(names) {
+  let added = 0;
+  names.map(n => String(n || '').trim().slice(0, 60)).filter(Boolean).forEach(n => {
+    if (fridge.items.length < 60 && !fridge.items.some(x => normKey(x) === normKey(n))) { fridge.items.push(n); added++; }
+  });
+  return added;
+}
+function addFridgeText() {
+  const inp = document.getElementById('fridgeText');
+  addFridgeItems(inp.value.split(/[,;\n]/));
+  inp.value = '';
+  renderFridge();
+}
+function removeFridgeItem(i) { fridge.items.splice(i, 1); renderFridge(); }
+
+async function readFridge(text, photos) {
+  const prompt = (photos.length ? 'На фото полки холодильника, морозилки или шкафа. Перечисли продукты, которые уверенно видишь. Не угадывай содержимое закрытых непрозрачных упаковок и контейнеров. ' : '')
+    + (text ? `Пользователь назвал продукты вслух: "${text}". Включи их в список. ` : '')
+    + 'Названия короткие, по-русски, с количеством, если оно ясно видно или названо, например "яйца, 6 шт". Ответь СТРОГО в JSON: {"products":["название"]}. Если продуктов нет, верни пустой список.';
+  const res = await callGemini([{ text: prompt }, ...photos.map(p => ({ inline_data: { mime_type: p.mime, data: p.base64 } }))]);
+  if (!res) return;
+  const names = (Array.isArray(res) ? res : Array.isArray(res.products) ? res.products : []).map(x => typeof x === 'string' ? x : x && x.name);
+  const n = addFridgeItems(names);
+  toast(n ? `Нашёл продуктов: ${n}. Проверьте список` : 'Новых продуктов не увидел. Попробуйте фото ближе или впишите сами');
+  renderFridge();
+}
+
+async function cookIdeas(more) {
+  if (document.getElementById('fridgeText').value.trim()) addFridgeText();
+  if (!fridge.items.length) { toast('Сначала добавьте продукты'); return; }
+  const eaten = (state.entries[selectedDate] || []).reduce((s, e) => ({ kcal: s.kcal + (e.kcal || 0), prot: s.prot + (e.prot || 0) }), { kcal:0, prot:0 });
+  // весь остаток дня в одну тарелку не кладём
+  const left = Math.min(currentMeal === 'snack' ? 350 : 750, Math.max(250, (state.goals.kcal || 2000) - eaten.kcal));
+  const kg = state.goals.weight || (lastWeight() || {}).kg || 70;
+  const prot = Math.max(0, Math.round(Math.min(130, kg*1.2) - eaten.prot));
+  const meal = (MEALS.find(m => m.key === currentMeal) || {}).label || '';
+  if (!more) fridge.seen = [];
+  const prompt = `Дома есть продукты: ${fridge.items.join('; ')}. Соль, перец, вода и растительное масло тоже есть. `
+    + `Предложи 4 разных простых блюда на приём пищи "${meal}", до 40 минут. На одну порцию не больше ${Math.round(left)} ккал, ${prot > 15 ? `белка побольше: за день не хватает ещё ${prot} г` : 'по белку ограничений нет'}. `
+    + 'Используй в основном то, что есть; если чего-то не хватает, назови не больше двух недорогих продуктов в "buy". '
+    + (fridge.seen.length ? `Не повторяй: ${fridge.seen.join('; ')}. ` : '')
+    + 'КБЖУ считай честно, вместе с маслом, на ОДНУ порцию. Ответь СТРОГО в JSON: {"items":[{"name":"название по-русски","amount":вес порции в граммах,"unit":"g","kcal":число,"prot":число,"fat":число,"carb":число,"minutes":число,"buy":["чего не хватает"],"steps":["короткий шаг с граммами продуктов"]}]}.';
+  const res = await callGemini([{ text: prompt }]);
+  if (!res) return;
+  const raw = Array.isArray(res) ? res : Array.isArray(res.items) ? res.items : [];
+  const texts = (v) => Array.isArray(v) ? v.map(String).filter(Boolean).slice(0, 12) : [];
+  const dishes = raw.map(x => { const it = normalizeItems([x])[0]; return it && it.kcal ? Object.assign(it, { assumed:true, minutes: parseInt(x.minutes, 10) || 0, buy: texts(x.buy), steps: texts(x.steps) }) : null; }).filter(Boolean);
+  if (!dishes.length) { toast('Не получилось придумать. Попробуйте ещё раз или добавьте продуктов'); return; }
+  fridge.dishes = dishes;
+  fridge.seen.push(...dishes.map(d => d.name));
+  renderFridge();
+  document.getElementById('fridgeDishes').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+// окно проверки уже есть: там поправляются граммы и приём пищи
+function eatCooked(i) {
+  const d = fridge.dishes[i];
+  if (!d) return;
+  closeFridge();
+  openReview([{ name:d.name, amount:d.amount, unit:d.unit, kcal:d.kcal, prot:d.prot, fat:d.fat, carb:d.carb, per1:d.per1, assumed:true }]);
+}
+function renderFridge() {
+  const chips = fridge.items.map((n, i) => `<button class="chip-x" onclick="removeFridgeItem(${i})" aria-label="убрать: ${escAttr(n)}">${escAttr(n)} <i>✕</i></button>`).join('');
+  const cards = fridge.dishes.map((d, i) => `<div class="cook"><div class="cook-name">${escAttr(d.name)}</div>
+    <div class="cook-num"><b>${d.kcal}</b> ккал · белка ${d.prot} г${d.minutes ? ` · ${d.minutes} мин` : ''} · ${d.amount} ${UNIT_LABEL[d.unit]}</div>
+    ${d.buy.length ? `<div class="cook-num">докупить: ${escAttr(d.buy.join(', '))}</div>` : ''}
+    ${d.steps.length ? `<details><summary>как готовить</summary><ol>${d.steps.map(x => `<li>${escAttr(x)}</li>`).join('')}</ol></details>` : ''}
+    <button class="btn small" onclick="eatCooked(${i})">СЪЕМ ЭТО</button></div>`).join('');
+  document.getElementById('fridgeView').innerHTML = (chips
+      ? `<div class="chips">${chips}</div><div class="hint">Лишнее уберите нажатием. Что в контейнерах и за банками, я не вижу, это допишите сами.</div><button class="btn primary" onclick="cookIdeas()">ПРИДУМАТЬ БЛЮДА</button>`
+      : '<div class="hint" style="margin-top:12px">Можно несколько фото сразу: холодильник, морозилка, шкаф. Я покажу список продуктов, вы его поправите.</div>')
+    + (cards ? `<div id="fridgeDishes" style="margin-top:16px">${cards}<div class="hint" style="margin-top:8px">Калории примерные, на одну порцию. Граммы можно поправить перед записью.</div><button class="btn-add" onclick="cookIdeas(true)">другие варианты</button></div>` : '');
 }
 
 // Калории столбиками + вес линией на общей оси дат.
@@ -3371,6 +3713,7 @@ function cleanBackup(raw) {
     age:num(g.age) || null, gender:['f','m'].includes(g.gender) ? g.gender : '', activity:num(g.activity) || 1.55 };
   const cm = (v) => (v >= 30 && v <= 300) ? num(v) : null;
   out.body = list(g && g.body).filter(b => okDay(b.date) && !b.del).map(b => ({ date:b.date, chest:cm(b.chest), waist:cm(b.waist), hips:cm(b.hips) })).filter(b => b.chest || b.waist || b.hips);
+  out.steps = list(g && g.steps).filter(x => okDay(x.date) && !x.del && x.km > 0 && x.km <= 100).map(x => ({ date:x.date, n:num(x.n) || null, km:num(x.km) }));
   return out;
 }
 
@@ -3400,9 +3743,11 @@ function restoreBackup(b) {
     const cur = state.products[k];
     if (!cur || (cur.usageCount || 0) < b.products[k].usageCount) state.products[k] = { ...b.products[k], mt };
   });
-  if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = Object.assign(b.goals, { body: state.goals.body || [] }); state.profileMt = mt; }
+  if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = Object.assign(b.goals, { body: state.goals.body || [], steps: state.goals.steps || [] }); state.profileMt = mt; }
   const newBody = b.body.filter(x => !bodyList().some(y => y.date === x.date)).map(x => ({ ...x, mt }));
   if (newBody.length) { state.goals.body = mergeBody(state.goals.body, newBody); state.profileMt = mt; }
+  const newSteps = b.steps.filter(x => !stepList().some(y => y.date === x.date)).map(x => ({ ...x, mt }));
+  if (newSteps.length) { state.goals.steps = mergeBody(state.goals.steps, newSteps); state.profileMt = mt; }
   ensurePlan();
   save(); renderAll(); loadGoalsUI(); renderProgress();
   return got;
@@ -3425,11 +3770,12 @@ function resetAll() {
   const cloudNote = currentUser ? '\n\nДанные удалятся и в облаке — на всех ваших устройствах.' : '';
   if (!confirm('Удалить все записи о еде, замеры веса, свои блюда и цели?' + cloudNote + '\n\nGemini-ключ сохранится. Отменить будет нельзя.')) return;
 
-  const now = Date.now(), goneBody = bodyList().map(b => ({ date:b.date, del:true, mt:now }));
+  const now = Date.now(), gone = (l) => l.map(b => ({ date:b.date, del:true, mt:now })), goneBody = gone(bodyList()), goneSteps = gone(stepList());
   const keepSettings = Object.assign({}, state.settings); // ключ терять незачем — его пришлось бы заново брать в Google AI Studio
   state = freshState();
   state.settings = keepSettings;
   if (goneBody.length) state.goals.body = goneBody;
+  if (goneSteps.length) state.goals.steps = goneSteps;
   state.profileMt = now;
   ensureDefaults();
 
@@ -3740,10 +4086,10 @@ async function pushChanges() {
   // цели и настройки — одна строка
   const pmt = state.profileMt || 0;
   if (pmt !== snapshot.profile) {
-    // цели уходят целиком, поэтому сначала добираем мерки, записанные на другом устройстве
+    // цели уходят целиком, поэтому сначала добираем мерки и шаги, записанные на другом устройстве
     const { data: there, error: rerr } = await sb.from('profile').select('goals').eq('user_id', currentUser.id).maybeSingle();
     if (rerr) throw rerr;
-    if (there && there.goals && there.goals.body) state.goals.body = mergeBody(state.goals.body, there.goals.body);
+    DATED.forEach(k => { if (there && there.goals && there.goals[k]) state.goals[k] = mergeBody(state.goals[k], there.goals[k]); });
     const { error } = await sb.from('profile').upsert({ user_id: currentUser.id, goals: state.goals||{}, settings: state.settings||{}, mt: pmt }, { onConflict: 'user_id' });
     if (error) throw error;
     snapshot.profile = pmt;
@@ -3781,8 +4127,8 @@ async function pullChanges(full) {
   }
   const { data: prof, error: perr } = await sb.from('profile').select('*').eq('user_id', currentUser.id).maybeSingle();
   if (perr) throw perr;
-  const body = mergeBody(state.goals.body, prof && prof.goals && prof.goals.body);
-  const newBody = bodySig(body) !== bodySig(state.goals.body);
+  const there = (prof && prof.goals) || {}, dated = {};
+  DATED.forEach(k => { dated[k] = mergeBody(state.goals[k], there[k]); if (bodySig(dated[k]) !== bodySig(state.goals[k])) touched = true; });
   if (prof && (prof.mt||0) > (state.profileMt||0)) {
     state.goals = prof.goals || state.goals;
     // ключ Gemini не затираем пустым значением из облака
@@ -3791,11 +4137,10 @@ async function pullChanges(full) {
     state.profileMt = prof.mt || 0;
     touched = true;
   }
-  if (body.length) state.goals.body = body;
-  if (newBody) touched = true;
+  DATED.forEach(k => { if (dated[k].length) state.goals[k] = dated[k]; });
   if (prof) snapshot.profile = prof.mt || 0;
-  // здесь есть мерки, которых нет в облаке — отправим при следующем сохранении
-  if (prof && bodySig(body) !== bodySig(prof.goals && prof.goals.body)) state.profileMt = Date.now();
+  // здесь есть мерки или шаги, которых нет в облаке — отправим при следующем сохранении
+  if (prof && DATED.some(k => bodySig(dated[k]) !== bodySig(there[k]))) state.profileMt = Date.now();
   return touched;
 }
 
@@ -3965,10 +4310,10 @@ let updateReady = false;
 
 // Занята ли пользовательница прямо сейчас? Тогда перезагружать НЕЛЬЗЯ.
 function isBusyNow() {
-  const overlays = ['reviewOverlay','dishOverlay','editOverlay','authOverlay','voiceOverlay','portionOverlay'];
+  const overlays = ['reviewOverlay','fridgeOverlay','dishOverlay','editOverlay','authOverlay','voiceOverlay','portionOverlay'];
   if (overlays.some(id => { const el = document.getElementById(id); return el && el.classList.contains('show'); })) return true;
   if (aiBusy || voice.active) return true;
-  const typed = ['foodName','dishName','dishIngText','weightInput','manName']
+  const typed = ['walkSteps','bodyChest','bodyWaist','bodyHips','foodName','dishName','dishIngText','weightInput','manName']
     .some(id => { const el = document.getElementById(id); return el && el.value && String(el.value).trim(); });
   return typed;
 }
