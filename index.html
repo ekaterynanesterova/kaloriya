@@ -196,6 +196,9 @@
   .cook-name { font-size:.92rem; color:var(--text-bright); }
   .cook-num { margin:4px 0; color:var(--text-dim); } .cook-num b { font-family:'Orbitron',monospace; color:var(--cyan); }
   .cook details { margin:6px 0; color:var(--text-dim); } .cook summary { cursor:pointer; color:var(--text); padding:4px 0; } .cook ol { padding-left:20px; }
+  .band-steps { padding-left:20px; font-size:.78rem; line-height:1.6; color:var(--text); } .band-steps li { margin-bottom:10px; } .band-steps b { font-weight:normal; color:var(--cyan); }
+  .copy-row { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .copy-row code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:8px 10px; border:1px solid var(--border); background:var(--bg2); font-family:inherit; font-size:.72rem; color:var(--text-dim); }
   .fold-link { padding:8px 0 0; border:none; background:none; color:var(--accent); font-family:inherit; font-size:.74rem; cursor:pointer; }
 
   /* карточка с подробностями */
@@ -504,27 +507,6 @@
       </div>
     </div>
 
-    <div class="stat-card fold t-walk" data-fold="walk" id="walkCard">
-      <div class="fold-head" role="button" tabindex="0">
-        <div class="fold-top"><span class="ft-name">👟 Дортмунд → Киев</span><span class="ft-side" id="walkSide"></span></div>
-        <div class="kcal-headline">
-          <div><span class="stat-number" id="walkKm">0</span><span class="stat-unit">км</span></div>
-          <div class="stat-sub" id="walkSub"></div>
-        </div>
-        <div class="progress-wrap"><div class="progress-bar" id="walkBar" style="width:0%"></div></div>
-      </div>
-      <div class="fold-body">
-        <div id="walkMap"></div>
-        <div class="walk-add">
-          <input class="inp" id="walkSteps" type="text" inputmode="numeric" autocomplete="off" placeholder="шагов за день" aria-label="шагов за день" onkeydown="if(event.key==='Enter')addStepsForm()">
-          <input class="inp" id="walkDate" type="date" aria-label="за какой день">
-          <button class="btn" onclick="addStepsForm()">ЗАПИСАТЬ ШАГИ</button>
-        </div>
-        <div class="topic-hint" style="margin-top:8px">Всего за день. Можно и голосом в поле еды: «прошла 6 тысяч шагов».</div>
-        <div id="walkCities"></div>
-      </div>
-    </div>
-
     <div class="stat-card fold t-days" data-fold="days">
       <div class="fold-head" role="button" tabindex="0">
         <div class="fold-top"><span class="ft-name">📅 дни с записями</span><span class="ft-side" id="logDaysNote"></span></div>
@@ -548,6 +530,28 @@
       <div class="eat-hint" id="eatHint">Например: «морковка и два яйца». Можно и шаги: «прошла 6 тысяч шагов».</div>
       <div class="eat-manual"><span class="manual-link" onclick="openManual()">ввести КБЖУ вручную</span></div>
       <button class="btn-add" onclick="openFridge()">🧊 что приготовить из того, что есть?</button>
+    </div>
+
+    <div class="stat-card fold t-walk" data-fold="walk" id="walkCard" style="margin-top:16px">
+      <div class="fold-head" role="button" tabindex="0">
+        <div class="fold-top"><span class="ft-name">👟 Дортмунд → Киев</span><span class="ft-side" id="walkSide"></span></div>
+        <div class="kcal-headline">
+          <div><span class="stat-number" id="walkKm">0</span><span class="stat-unit">км</span></div>
+          <div class="stat-sub" id="walkSub"></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="walkBar" style="width:0%"></div></div>
+      </div>
+      <div class="fold-body">
+        <div id="walkMap"></div>
+        <div class="walk-add">
+          <input class="inp" id="walkSteps" type="text" inputmode="numeric" autocomplete="off" placeholder="шагов за день" aria-label="шагов за день" onkeydown="if(event.key==='Enter')addStepsForm()">
+          <input class="inp" id="walkDate" type="date" aria-label="за какой день">
+          <button class="btn" onclick="addStepsForm()">ЗАПИСАТЬ ШАГИ</button>
+        </div>
+        <div class="topic-hint" style="margin-top:8px">Всего за день. Можно и голосом в поле еды: «прошла 6 тысяч шагов».</div>
+        <button class="btn-add" onclick="openBand()">⌚ пусть шаги приходят с браслета сами</button>
+        <div id="walkCities"></div>
+      </div>
     </div>
 
     <div class="section-label">
@@ -741,6 +745,14 @@
     </div>
     <div class="voice-slot" id="fridgeVoiceSlot" style="display:none"></div>
     <div id="fridgeView"></div>
+  </div>
+</div>
+
+<!-- ШАГИ С БРАСЛЕТА -->
+<div class="overlay" id="bandOverlay">
+  <div class="overlay-box" style="max-width:560px">
+    <div class="overlay-title"><span>// ШАГИ С БРАСЛЕТА</span><span class="overlay-close" onclick="closeBand()">✕ закрыть</span></div>
+    <div id="bandView"></div>
   </div>
 </div>
 
@@ -3223,6 +3235,76 @@ function takeSteps(text) {
   return rest.length ? t.replace(hit, ' ').replace(/\s+/g, ' ').trim() : '';
 }
 
+// ───────────────────────── ШАГИ С БРАСЛЕТА ─────────────────────────
+// Сайт не видит «Здоровье», поэтому число присылает приложение «Команды» (база: db/steps.sql).
+// Ключ показываем один раз, в базе лежит только его отпечаток.
+let band = { key: null, has: false, last: null };
+async function openBand() {
+  if (!sb || !currentUser) { toast('Сначала войдите в аккаунт'); return; }
+  document.getElementById('bandOverlay').classList.add('show');
+  document.getElementById('bandView').innerHTML = '<div class="hint">Проверяю…</div>';
+  const [k, r] = await Promise.all([
+    sb.from('step_keys').select('user_id').eq('user_id', currentUser.id).maybeSingle(),
+    sb.from('steps_in').select('day,steps').eq('user_id', currentUser.id).order('day', { ascending:false }).limit(1)]);
+  if (k.error || r.error) {
+    const err = k.error || r.error;
+    document.getElementById('bandView').innerHTML = `<div class="hint">${/PGRST205|42P01/.test(err.code || '') ? 'База ещё не готова: сначала нужно выполнить в Supabase файл db/steps.sql.' : 'Не получилось проверить. Посмотрите, есть ли интернет, и откройте ещё раз.'}</div>`;
+    return;
+  }
+  band.has = !!k.data; band.last = (r.data || [])[0] || null;
+  renderBand();
+}
+function closeBand() { document.getElementById('bandOverlay').classList.remove('show'); band.key = null; }
+async function makeBandKey() {
+  if (band.has && !confirm('Создать новый ключ? Старый сразу перестанет работать, его надо будет заменить в «Командах».')) return;
+  const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const key = 'kal_' + hex(crypto.getRandomValues(new Uint8Array(20)));
+  const key_hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+  const { error } = await sb.from('step_keys').upsert({ user_id: currentUser.id, key_hash, tz }, { onConflict: 'user_id' });
+  if (error) { toast('Не получилось создать ключ, попробуйте ещё раз'); return; }
+  band.key = key; band.has = true;
+  renderBand();
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('Скопировано'); }
+  catch(e) { window.prompt('Скопируйте текст:', text); }
+}
+const BAND_COPY = { url: () => SUPABASE_URL + '/rest/v1/rpc/add_steps', api: () => SUPABASE_ANON_KEY, key: () => band.key };
+function renderBand() {
+  const row = (id) => `<div class="copy-row"><code>${escAttr(BAND_COPY[id]())}</code><button class="btn small" onclick="copyText(BAND_COPY.${id}())">копировать</button></div>`;
+  const status = band.last ? `Последнее, что пришло: <b style="color:var(--green)">${groupNum(band.last.steps)}</b> за ${band.last.day}.` : 'Шаги с браслета ещё не приходили.';
+  document.getElementById('bandView').innerHTML = `<div class="hint" style="margin-bottom:12px">${status}</div>` + (!band.key
+    ? `<div class="hint" style="margin-bottom:12px">Нужен личный ключ для приложения «Команды» на айфоне. Он умеет только добавлять шаги и ничего не читает.${band.has ? ' Ключ у вас уже есть. Если всё работает, новый не нужен.' : ''}</div>
+       <button class="btn${band.has ? ' outline' : ' primary'}" style="width:100%" onclick="makeBandKey()">${band.has ? 'СОЗДАТЬ НОВЫЙ КЛЮЧ' : 'СОЗДАТЬ КЛЮЧ'}</button>`
+    : `<div class="body-note" style="margin:0 0 14px"><b>Не закрывайте это окно до конца настройки</b>Ключ показывается один раз. Переключаться в «Команды» и обратно можно.</div>
+      <ol class="band-steps">
+        <li>Откройте «Команды», нажмите <b>+</b>. В поиске действий найдите образцы «Здоровья». Тип: <b>шаги</b>, дата начала: <b>сегодня</b>, источник: <b>Mi Fitness</b>.</li>
+        <li>Добавьте действие со статистикой и выберите <b>сумма</b>.</li>
+        <li>Добавьте <b>«Получить содержимое URL»</b> и вставьте адрес:${row('url')}</li>
+        <li>Раскройте его, метод: <b>POST</b>. В заголовки добавьте <b>apikey</b> со значением:${row('api')}</li>
+        <li>Тело запроса: <b>JSON</b>, два текстовых поля. <b>p_key</b>:${row('key')}<b>p_steps</b>: выберите результат статистики из шага 2.</li>
+        <li>Добавьте <b>«Показать результат»</b> и запустите. Должно появиться «Готово: … шагов».</li>
+        <li>Чтобы работало само: вкладка <b>«Автоматизация»</b>, новая автоматизация для себя, <b>«Приложение»</b>, выберите <b>Mi Fitness</b> и <b>«Закрыто»</b>. Отключите вопрос перед запуском и укажите эту команду.</li>
+      </ol>`);
+}
+
+// Забираем присланное. Таблицы может ещё не быть, и это не повод ломать всю синхронизацию.
+async function pullBandSteps() {
+  try {
+    const { data, error } = await sb.from('steps_in').select('day,steps,mt').eq('user_id', currentUser.id).order('day', { ascending:false }).limit(40);
+    if (error || !data || !data.length) return false;
+    const before = bodySig(state.goals.steps);
+    const fresh = data.filter(r => { const cur = (state.goals.steps || []).find(x => x.date === r.day); return !cur || (r.mt > (cur.mt || 0) && r.steps !== cur.n); })
+      .map(r => ({ date: r.day, n: r.steps, km: stepsToKm(r.steps), mt: r.mt }));
+    if (!fresh.length) return false;
+    state.goals.steps = mergeBody(state.goals.steps, fresh);
+    if (bodySig(state.goals.steps) === before) return false;
+    state.profileMt = Date.now();
+    return true;
+  } catch(e) { return false; }
+}
+
 // ───────────────────────── ПОЧЕМУ ВЕС СКАКНУЛ ─────────────────────────
 const SALTY = /(^|[^а-я])(суши|ролл|соев|чипс|колбас|сосис|сардельк|ветчин|бекон|салями|сельд|селедк|солен|малосол|пицц|бургер|гамбургер|чизбургер|рамен|мисо|сухарик|крекер|оливк|маслин|фета|брынз|кимчи|копчен|вобл|икра|квашен|анчоус|фри|шаурм|донер|кебаб|наггетс|попкорн|доширак|хамон|паштет)/;
 function jumpNote() {
@@ -3778,6 +3860,7 @@ function resetAll() {
   if (goneSteps.length) state.goals.steps = goneSteps;
   state.profileMt = now;
   ensureDefaults();
+  if (sb && currentUser) sb.from('steps_in').delete().eq('user_id', currentUser.id).then(() => {}, () => {});   // и то, что прислал браслет
 
   // сбрасываем и то, что показывается на экране
   selectedDate = todayKey();
@@ -4141,6 +4224,7 @@ async function pullChanges(full) {
   if (prof) snapshot.profile = prof.mt || 0;
   // здесь есть мерки или шаги, которых нет в облаке — отправим при следующем сохранении
   if (prof && DATED.some(k => bodySig(dated[k]) !== bodySig(there[k]))) state.profileMt = Date.now();
+  if (await pullBandSteps()) touched = true;
   return touched;
 }
 
@@ -4240,6 +4324,7 @@ async function pullCloud() {
       if (document.getElementById('panel-history').classList.contains('active')) renderHistory();
       if (document.getElementById('panel-weight').classList.contains('active')) renderWeight();
       setSyncStatus('✓ обновлено с другого устройства');
+      if (state.profileMt !== snapshot.profile) syncCloud();   // пришли шаги с браслета — сохраняем их вместе с остальным
     }
   } catch(e) { setSyncStatus('⚠ ' + syncErrorText(e)); }
 }
@@ -4310,7 +4395,7 @@ let updateReady = false;
 
 // Занята ли пользовательница прямо сейчас? Тогда перезагружать НЕЛЬЗЯ.
 function isBusyNow() {
-  const overlays = ['reviewOverlay','fridgeOverlay','dishOverlay','editOverlay','authOverlay','voiceOverlay','portionOverlay'];
+  const overlays = ['reviewOverlay','fridgeOverlay','bandOverlay','dishOverlay','editOverlay','authOverlay','voiceOverlay','portionOverlay'];
   if (overlays.some(id => { const el = document.getElementById(id); return el && el.classList.contains('show'); })) return true;
   if (aiBusy || voice.active) return true;
   const typed = ['walkSteps','bodyChest','bodyWaist','bodyHips','foodName','dishName','dishIngText','weightInput','manName']
