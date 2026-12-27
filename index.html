@@ -165,6 +165,17 @@
   .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-top:10px; }
   .facts div { padding:8px 10px; border:1px solid var(--border); font-size:.7rem; color:var(--text-dim); }
   .facts b { display:block; margin-top:3px; font-family:'Orbitron',monospace; font-size:.92rem; color:var(--text-bright); }
+  .body-svg { display:block; width:100%; height:auto; max-width:460px; margin:0 auto; }
+  .body-svg text { font-family:'Share Tech Mono',monospace; }
+  .body-note { margin:10px 0 0; padding:10px 12px; border:1px solid var(--border); border-left:3px solid var(--yellow); font-size:.76rem; line-height:1.5; color:var(--text); }
+  .body-note b { display:block; font-weight:normal; color:var(--yellow); font-size:.86rem; margin-bottom:2px; }
+  .body-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .body-form label { font-size:.72rem; color:var(--text-dim); }
+  .body-form .inp { display:block; width:100%; min-width:0; margin-top:4px; font-size:16px; }
+  .body-form .wide { grid-column:1 / -1; }
+  .body-log { margin-top:12px; font-size:.74rem; color:var(--text-dim); }
+  .body-log summary { cursor:pointer; padding:6px 0; }
+  .body-log .weight-entry { gap:8px; }
   .fold-link { padding:8px 0 0; border:none; background:none; color:var(--accent); font-family:inherit; font-size:.74rem; cursor:pointer; }
 
   /* карточка с подробностями */
@@ -533,6 +544,22 @@
       <div class="topic-head"><span>🎯 Путь к цели</span></div>
       <div id="goalPath"></div>
       <div id="goalRows"></div>
+    </section>
+    <section class="topic t-days" id="bodyCard">
+      <div class="topic-head"><span>📏 Сантиметры</span><span class="th-note" id="bodySince"></span></div>
+      <div id="bodyView"></div>
+      <button class="btn outline" id="bodyOpen" style="width:100%;margin-top:14px" onclick="toggleBodyForm(true)">записать замеры</button>
+      <div id="bodyForm" style="display:none">
+        <div class="body-form">
+          <label>грудь, см<input class="inp" id="bodyChest" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label>талия, см<input class="inp" id="bodyWaist" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label>бёдра, см<input class="inp" id="bodyHips" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="wide">дата<input class="inp" id="bodyDate" type="date"></label>
+        </div>
+        <div class="topic-hint" style="margin:10px 0">Талия — самое узкое место, грудь и бёдра — самое широкое. Можно заполнить не всё.</div>
+        <div style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="addBody()">СОХРАНИТЬ</button><button class="btn outline" onclick="toggleBodyForm(false)">отмена</button></div>
+      </div>
+      <div id="bodyLog"></div>
     </section>
     <div class="section-label"><span class="sl-text">журнал замеров</span></div>
     <div class="weight-log" id="weightLog"></div>
@@ -1369,8 +1396,10 @@ function renderWeightCard() {
   const tr = weightTrend(), was = trendAt(tr, shiftKey(last.date, -30));
   const month = was === null ? null : +(tr[tr.length-1].kg - was).toFixed(1);
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const waist = bodyChange('waist');
   set('weightFacts', `<div>всего пройдено<b>${Math.max(0, p.done)} из ${p.total} кг</b></div>`
-    + (month === null ? '' : `<div>за месяц<b>${signed(month)} кг</b></div>`));
+    + (month === null ? '' : `<div>за месяц<b>${signed(month)} кг</b></div>`)
+    + (waist && waist.diff ? `<div>талия<b>${signed(waist.diff)} см</b></div>` : ''));
   if (p.reached) { set('weightSub', 'цель<br>достигнута'); set('weightHint', ''); return; }
   set('weightSub', `следующая цель ${ms.next}<br>осталось ${ms.left} кг`);
   set('weightHint', (eta ? `${ms.next} кг будет примерно в ${roughWhen(eta)}, если ${f.eta ? 'держать такой темп' : `есть ${state.goals.kcal} ккал в день`}. ` : '')
@@ -2847,6 +2876,7 @@ function plural(n, one, few, many) {
 }
 
 function renderWeight() {
+  renderBody();
   const entries = state.weights;
   const canvas = document.getElementById('weightChart');
   const empty = document.getElementById('chartEmpty');
@@ -2880,6 +2910,112 @@ function renderWeight() {
     }
     return `<div class="weight-entry"><span>${e.date}</span><span class="weight-val">${e.kg}<span style="font-size:.65rem;color:var(--text-dim)"> кг</span></span>${delta}<button class="food-del" onclick="removeWeight('${e.date}')">✕</button></div>`;
   }).join('');
+}
+
+// ───────────────────────── САНТИМЕТРЫ ─────────────────────────
+// Лежат внутри целей (state.goals.body): отдельная таблица в базе не нужна.
+// Удалённый замер остаётся пометкой del, иначе его вернула бы копия с другого устройства.
+const BODY_PARTS = [
+  { k:'chest', name:'грудь', less:'грудь стала меньше', y:74,  w:92 },
+  { k:'waist', name:'талия', less:'талия стала меньше', y:124, w:68 },
+  { k:'hips',  name:'бёдра', less:'бёдра стали меньше', y:178, w:104 }];
+function bodyList() { return (state.goals.body || []).filter(b => !b.del).sort((a, b) => a.date.localeCompare(b.date)); }
+// по каждой дате остаётся более свежая правка
+function mergeBody(a, b) {
+  const map = new Map();
+  [...(a || []), ...(b || [])].forEach(x => {
+    const prev = x && x.date && map.get(x.date);
+    if (x && x.date && (!prev || (x.mt || 0) > (prev.mt || 0))) map.set(x.date, x);
+  });
+  return [...map.values()].sort((x, y) => x.date.localeCompare(y.date));
+}
+const bodySig = (l) => JSON.stringify((l || []).map(x => [x.date, x.mt || 0]).sort());
+// первый и последний замер одной мерки: замеры могут быть неполными
+function bodyChange(k) {
+  const l = bodyList().filter(b => b[k]);
+  return l.length ? { cur: l[l.length-1][k], diff: l.length > 1 ? +(l[l.length-1][k] - l[0][k]).toFixed(1) : null } : null;
+}
+const signedNum = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+
+// Что изменилось с прошлого замера. Главное — случай «вес стоит, а объёмы уходят»
+function bodyNote(list) {
+  const last = list[list.length-1];
+  const prev = last && list.filter(b => daysBetween(b.date, last.date) >= 10).pop();
+  if (!prev || daysBetween(prev.date, last.date) > 60) return '';
+  const less = BODY_PARTS.filter(p => last[p.k] && prev[p.k] && prev[p.k] - last[p.k] >= 1)
+    .map(p => ({ p, d: +(prev[p.k] - last[p.k]).toFixed(1) })).sort((a, b) => b.d - a.d);
+  if (!less.length) return '';
+  const span = `За ${roughSpan(daysBetween(prev.date, last.date))}`;
+  const tr = weightTrend(), w = lastWeight();
+  const was = trendAt(tr, prev.date), now = trendAt(tr, last.date);
+  const fresh = w && tr.length >= 3 && daysBetween(w.date, last.date) <= 5;      // без свежего веса не утверждаем, что он стоит
+  if (fresh && was !== null && now !== null && Math.abs(now - was) <= 0.5)
+    return `<div class="body-note"><b>Вес стоит, а объёмы уходят</b>${span} вес почти не изменился, а ${less[0].p.less} на ${less[0].d} см.</div>`;
+  return `<div class="body-note">${span}: ${less.map(x => `${x.p.name} −${x.d} см`).join(', ')}</div>`;
+}
+
+function renderBody() {
+  const el = document.getElementById('bodyView');
+  if (!el) return;
+  const list = bodyList(), last = list[list.length-1];
+  const day = (k) => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MONTHS_GEN[m-1]}` + (y !== new Date().getFullYear() ? ' ' + y : ''); };
+  document.getElementById('bodySince').textContent = list.length > 1 ? 'с ' + day(list[0].date) : '';
+  const rows = BODY_PARTS.map(p => {
+    const c = bodyChange(p.k);
+    const diff = c && c.diff !== null ? `<text x="328" y="${p.y+13}" font-size="17" text-anchor="end" fill="${c.diff < 0 ? '#00FF88' : '#A8BBCD'}">${signedNum(c.diff)}</text>` : '';
+    return `<path d="M${110-p.w/2-4} ${p.y}q${p.w/2+4} 14 ${p.w+8} 0" fill="none" stroke="${c ? '#00FF88' : '#4A5F80'}" stroke-width="3"/>
+      <path d="M${110+p.w/2+8} ${p.y}H198" stroke="#2A3950"/>
+      <text x="204" y="${p.y-6}" font-size="13" fill="#A8BBCD">${p.name}</text>
+      <text x="204" y="${p.y+13}" font-size="17" fill="#F7FCFF">${c ? c.cur + ' см' : '—'}</text>${diff}`;
+  }).join('');
+  const next = last ? daysBetween(todayKey(), shiftKey(last.date, 14)) : null;
+  const hint = !last ? 'Вес иногда стоит, а объёмы уходят. Измерьте себя сейчас, и потом будет с чем сравнить.'
+    : next > 0 ? `Следующий замер — ${day(shiftKey(last.date, 14))}.` : 'Прошло две недели, можно измерить снова.';
+  el.innerHTML = `<svg class="body-svg" viewBox="44 6 290 262" role="img" aria-label="Замеры тела">
+      <path d="M98 14h24l2 18c4 8 34 8 38 22 2 14-6 26-8 38-2 14-10 20-10 32 0 14 14 26 18 50 2 14 0 24-2 34H60c-2-10-4-20-2-34 4-24 18-36 18-50 0-12-8-18-10-32-2-12-10-24-8-38 4-14 34-14 38-22z" fill="#101B2C" stroke="#4A5F80" stroke-width="2"/>
+      <path d="M110 208v40M82 256q28-14 56 0" fill="none" stroke="#4A5F80" stroke-width="3" stroke-linecap="round"/>${rows}</svg>
+    ${bodyNote(list)}<div class="topic-hint" style="margin:10px 0 0">${hint}</div>`;
+  const log = document.getElementById('bodyLog'), wasOpen = log.querySelector('details[open]');
+  log.innerHTML = !list.length ? '' : `<details class="body-log"${wasOpen ? ' open' : ''}><summary>все замеры: ${list.length}</summary>`
+    + [...list].reverse().map(b => `<div class="weight-entry"><span>${b.date}</span><span>${BODY_PARTS.map(p => b[p.k] || '—').join(' / ')}</span><button class="food-del" aria-label="удалить замер" onclick="removeBody('${b.date}')">✕</button></div>`).join('') + '</details>';
+}
+
+function toggleBodyForm(open) {
+  document.getElementById('bodyForm').style.display = open ? 'block' : 'none';
+  document.getElementById('bodyOpen').style.display = open ? 'none' : '';
+  if (!open) return;
+  document.getElementById('bodyDate').value = todayKey();
+  BODY_PARTS.forEach(p => {
+    const c = bodyChange(p.k), inp = document.getElementById('body' + p.k[0].toUpperCase() + p.k.slice(1));
+    inp.value = ''; inp.placeholder = c ? c.cur : '';
+  });
+}
+
+function saveBody(row) {
+  state.goals.body = mergeBody((state.goals.body || []).filter(b => b.date !== row.date), [row]);
+  state.profileMt = Date.now();
+  save(); renderBody(); renderWeightCard();
+}
+function addBody() {
+  if (cloudLoading) { toast('Секунду, загружаю данные…'); return; }   // иначе пустые цели нового устройства затёрли бы облачные
+  const date = document.getElementById('bodyDate').value || todayKey();
+  if (date > todayKey()) { toast('Эта дата ещё не наступила'); return; }
+  const row = Object.assign({}, bodyList().find(b => b.date === date) || {}, { date, mt: Date.now() });
+  let filled = 0;
+  for (const p of BODY_PARTS) {
+    const raw = document.getElementById('body' + p.k[0].toUpperCase() + p.k.slice(1)).value.trim().replace(',', '.');
+    if (!raw) continue;
+    const v = /^\d+(\.\d+)?$/.test(raw) ? Math.round(parseFloat(raw)*10)/10 : 0;
+    if (v < 30 || v > 300) { toast(`Проверьте число: ${p.name}`); return; }
+    row[p.k] = v; filled++;
+  }
+  if (!filled) { toast('Впишите хотя бы одну мерку'); return; }
+  saveBody(row); toggleBodyForm(false);
+  toast('Замеры записаны');
+}
+function removeBody(date) {
+  if (cloudLoading) { toast('Секунду, загружаю данные…'); return; }
+  saveBody({ date, del: true, mt: Date.now() });
 }
 
 // Калории столбиками + вес линией на общей оси дат.
@@ -3233,6 +3369,8 @@ function cleanBackup(raw) {
   const g = raw.goals;
   if (g && typeof g === 'object') out.goals = { kcal:num(g.kcal) || 2000, weight:num(g.weight) || null, start:num(g.start) || null, height:num(g.height) || null,
     age:num(g.age) || null, gender:['f','m'].includes(g.gender) ? g.gender : '', activity:num(g.activity) || 1.55 };
+  const cm = (v) => (v >= 30 && v <= 300) ? num(v) : null;
+  out.body = list(g && g.body).filter(b => okDay(b.date) && !b.del).map(b => ({ date:b.date, chest:cm(b.chest), waist:cm(b.waist), hips:cm(b.hips) })).filter(b => b.chest || b.waist || b.hips);
   return out;
 }
 
@@ -3262,7 +3400,9 @@ function restoreBackup(b) {
     const cur = state.products[k];
     if (!cur || (cur.usageCount || 0) < b.products[k].usageCount) state.products[k] = { ...b.products[k], mt };
   });
-  if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = b.goals; state.profileMt = mt; }
+  if (b.goals && !state.goals.weight && !state.goals.height) { state.goals = Object.assign(b.goals, { body: state.goals.body || [] }); state.profileMt = mt; }
+  const newBody = b.body.filter(x => !bodyList().some(y => y.date === x.date)).map(x => ({ ...x, mt }));
+  if (newBody.length) { state.goals.body = mergeBody(state.goals.body, newBody); state.profileMt = mt; }
   ensurePlan();
   save(); renderAll(); loadGoalsUI(); renderProgress();
   return got;
@@ -3285,9 +3425,12 @@ function resetAll() {
   const cloudNote = currentUser ? '\n\nДанные удалятся и в облаке — на всех ваших устройствах.' : '';
   if (!confirm('Удалить все записи о еде, замеры веса, свои блюда и цели?' + cloudNote + '\n\nGemini-ключ сохранится. Отменить будет нельзя.')) return;
 
+  const now = Date.now(), goneBody = bodyList().map(b => ({ date:b.date, del:true, mt:now }));
   const keepSettings = Object.assign({}, state.settings); // ключ терять незачем — его пришлось бы заново брать в Google AI Studio
   state = freshState();
   state.settings = keepSettings;
+  if (goneBody.length) state.goals.body = goneBody;
+  state.profileMt = now;
   ensureDefaults();
 
   // сбрасываем и то, что показывается на экране
@@ -3597,6 +3740,10 @@ async function pushChanges() {
   // цели и настройки — одна строка
   const pmt = state.profileMt || 0;
   if (pmt !== snapshot.profile) {
+    // цели уходят целиком, поэтому сначала добираем мерки, записанные на другом устройстве
+    const { data: there, error: rerr } = await sb.from('profile').select('goals').eq('user_id', currentUser.id).maybeSingle();
+    if (rerr) throw rerr;
+    if (there && there.goals && there.goals.body) state.goals.body = mergeBody(state.goals.body, there.goals.body);
     const { error } = await sb.from('profile').upsert({ user_id: currentUser.id, goals: state.goals||{}, settings: state.settings||{}, mt: pmt }, { onConflict: 'user_id' });
     if (error) throw error;
     snapshot.profile = pmt;
@@ -3634,6 +3781,8 @@ async function pullChanges(full) {
   }
   const { data: prof, error: perr } = await sb.from('profile').select('*').eq('user_id', currentUser.id).maybeSingle();
   if (perr) throw perr;
+  const body = mergeBody(state.goals.body, prof && prof.goals && prof.goals.body);
+  const newBody = bodySig(body) !== bodySig(state.goals.body);
   if (prof && (prof.mt||0) > (state.profileMt||0)) {
     state.goals = prof.goals || state.goals;
     // ключ Gemini не затираем пустым значением из облака
@@ -3642,7 +3791,11 @@ async function pullChanges(full) {
     state.profileMt = prof.mt || 0;
     touched = true;
   }
+  if (body.length) state.goals.body = body;
+  if (newBody) touched = true;
   if (prof) snapshot.profile = prof.mt || 0;
+  // здесь есть мерки, которых нет в облаке — отправим при следующем сохранении
+  if (prof && bodySig(body) !== bodySig(prof.goals && prof.goals.body)) state.profileMt = Date.now();
   return touched;
 }
 
@@ -3678,8 +3831,10 @@ async function migrateFromBlob() {
   return true;
 }
 
+let cloudLoading = false;
 async function loadCloud() {
   if (!sb || !currentUser) return;
+  cloudLoading = true;
   setSyncStatus('Загружаю данные…');
   resetSyncState();
   // кэш ДРУГОГО пользователя не подмешиваем
@@ -3704,6 +3859,7 @@ async function loadCloud() {
   } catch(e) {
     setSyncStatus('⚠ ' + syncErrorText(e));
   }
+  cloudLoading = false;
   try { localStorage.setItem('kaloriya_v3', JSON.stringify(state)); } catch(e){}
   selectedDate = todayKey();
   renderAll();
